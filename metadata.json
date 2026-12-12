@@ -1,0 +1,6 @@
+{
+  "name": "SiteGenAI Studio",
+  "description": "Générateur CLI Python (Django & Flask) de sites multipages animés avec back-office sécurisé 2FA, CRM leads et agent IA de supervision.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

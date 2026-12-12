@@ -1,0 +1,166 @@
+# Exemple complet Langage Kivy SiteGenAI v7 (avec Theme, Composants, Variables, 7 etats, 5 tailles, Chainage)
+Variable padding_normal: 16px
+Variable transition_rapide: 0.12s
+Variable perspective_3d: 1300px
+
+Theme Clair:
+   couleur_principale: bleu
+   couleur_texte: noir
+   fond: blanc
+   taille_titre: grand
+   taille_texte: moyen
+   forme: carre_arrondie
+
+style1 = {
+   fond: bleu,
+   texte: blanc,
+   forme: carre_arrondie,
+   taille: grand,
+   padding: padding_normal,
+   ombre: douce,
+   perspective: perspective_3d,
+   style_3d: conserver,
+   face_arriere: cachee,
+   transition: 0.18s,
+   hover: { fond: bleu_fonce, deplacement: haut 2px },
+   focus: { bordure: 2px rouge, contour: visible },
+   click: { fond: vert, deplacement: bas 4px },
+   desactive: { fond: gris, opacite: 0.5 },
+   chargement: { fond: bleu_clair, texte: "Chargement..." },
+   erreur: { fond: rouge, texte: blanc },
+   succes: { fond: vert, texte: blanc },
+   tres_petit: { taille: petit, padding: 4px },
+   mobile: { taille: petit, padding: 8px, perspective: aucune, rotation_3d: aucune, deplacement_3d: aucune },
+   tablet: { taille: moyen, padding: 12px },
+   desktop: { taille: grand, padding: 16px },
+   tres_grand: { taille: tres_grand, padding: 20px }
+}
+
+style_carte = { fond: blanc, texte: noir, forme: carre_arrondie, ombre: douce, padding: padding_normal, focus: { bordure: 2px bleu, contour: visible }, mobile: { taille: petit } }
+
+animation_shake = { nom: shake, duree: 0.5s, declencheur: hover, repetition: 1 }
+animation_fondu = { nom: fondu, duree: 1s, declencheur: chargement, opacite: 0 vers 1 }
+animation_tilt = { nom: tilt_souris, declencheur: souris_bouge, doigt_bouge, rotation_3d: x 12deg, y 14deg, transition: 0.18s }
+
+BaseDeDonnees:
+   Table Produit:
+      Colonne cle: texte, unique, obligatoire
+      Colonne francais: texte, obligatoire
+      Colonne anglais: texte, vide_au_debut, etat: auto
+      Colonne malgache: texte, vide_au_debut, etat: auto
+      Colonne espagnol: texte, vide_au_debut, etat: manuel
+      Colonne prix: nombre, obligatoire
+      Colonne photo: image
+   Table Commande:
+      Colonne produit: lien_vers Produit.cle
+      Colonne quantite: nombre, defaut: 1
+      Colonne date: date, auto: maintenant
+
+Fonction aller_offres():
+   action: aller_a_page Offres
+   animation: animation_fondu
+
+Fonction aller_prix():
+   action: aller_a_page Prix
+
+Fonction aller_contact():
+   action: aller_a_page Contact
+
+Fonction ajouter_panier(produit):
+   action: ajouter_panier produit
+   base: ajouter dans Table Commande, produit = produit, quantite = 1
+
+Fonction async charger_produits():
+   action: chercher dans BaseDeDonnees, Table Produit, toutes
+   return_dans: ListeProduits
+
+Fonction traduire_tout():
+   action: quand Admin enregistre Produit
+   agent: chatbot, traduire francais vers anglais, malgache, ecrire dans BaseDeDonnees
+
+Composant CarteProduit(produit):
+   Section Carte:
+      Photo Carte_photo: db("Produit.produit.photo") .style(style_carte) .animation(animation_tilt) .secours("Il manque une photo", style: style_carte, action: ouvrir_admin_produit) .alt("Produit artisanal")
+      Texte Carte_nom: db("Produit.produit.francais").langue = LANGUAGE .style(style_carte)
+      Texte Carte_prix: db("Produit.produit.prix") .style(style_carte)
+      Texte Carte_bouton: "Ajouter" .style(style1) .animation(animation_shake) .bouton(onclick: ajouter_panier(produit), style: style1, animation: animation_shake)
+
+Langue LANGUAGE:
+   BoutonRadio:
+      Francais:
+         Texte: "Francais"
+         return_dans: LANGUAGE
+      Anglais:
+         Texte: "English"
+         return_dans: LANGUAGE
+      Malgache:
+         Texte: "Malagasy"
+         return_dans: LANGUAGE
+      Espagnol:
+         Texte: "Espanol"
+         return_dans: LANGUAGE
+
+Mon_site:
+   Theme: Clair
+   Standard Standard1:
+      Navigation:
+         Menubar:
+            Logo: "Maison Artisanale v7"
+            Lien: "Accueil" .bouton(onclick: aller_accueil)
+            Lien: "Offres" .bouton(onclick: aller_offres)
+            Lien: "Prix" .bouton(onclick: aller_prix)
+            Lien: "Contact" .bouton(onclick: aller_contact)
+            Burger: oui, position: droite
+
+   Admin:
+      Return:
+         nom: Get1
+      Nom:
+         Texte: "Nom"
+         style: style1
+         return_dans: Get1
+      Email:
+         Texte: "Email"
+         type: email
+         return_dans: Get1
+
+   Page Accueil:
+      Standard1:
+      Section Hero:
+         Titre Accueil_hero_titre: db("Produit.produit_1.francais").langue = LANGUAGE .place(first) .style(style1.fond(rouge).taille(petit).transition(0.12s)) .animation(animation_fondu)
+         Photo Accueil_hero_photo: db("Produit.produit_1.photo") .style(style_carte) .secours("Il manque une photo", style: style_carte, action: ouvrir_admin_produit) .alt("Pain au chocolat frais")
+         ProgressBar Accueil_progress: valeur: 50, max: 100, texte: "50% - En preparation" .style(style_carte)
+         Texte Accueil_bouton_ajouter: "Ajouter" .style(style1) .animation(animation_shake) .bouton(onclick: ajouter_panier(produit_1), style: style1, animation: animation_shake)
+         ThemeSwitcher Accueil_theme_switch: "Mode clair / sombre" .style(style_carte)
+         AccessibilityMenu Accueil_a11y: "Accessibilite" .style(style_carte)
+         Chatbot Accueil_chatbot: "Assistant" .style(style_carte)
+
+   Page Offres:
+      Standard1:
+      Section ListeOffres:
+         Composant CarteProduit(produit_1)
+         Composant CarteProduit(produit_2)
+      Section PanierEtatVide:
+         Texte Panier_vide_titre: "Votre panier est vide" .style(style_carte)
+         Texte Panier_vide_bouton: "Voir les offres" .style(style1) .bouton(onclick: aller_offres)
+
+   Page Prix:
+      Standard1:
+      Section GrilleTarifs:
+         Tableau Prix_tableau:
+            Colonne: "Produit"
+            Colonne: "Prix"
+            Ligne: db("Produit.produit_1.francais").langue = LANGUAGE, db("Produit.produit_1.prix")
+
+   Page Contact:
+      Standard1:
+      Section FormulaireContact:
+         Champ Email Contact_email:
+            Texte: "Email"
+            obligatoire: oui
+            message_erreur: "Veuillez entrer un email valide"
+         Champ MotDePasse Contact_mdp:
+            Texte: "Mot de passe"
+         Accordeon Contact_faq: "Questions"
+            Question: "Livrez-vous partout ?"
+            Reponse: "Oui, livraison rapide disponible."

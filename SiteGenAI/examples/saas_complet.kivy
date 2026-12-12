@@ -1,0 +1,411 @@
+Site: NovaPulse Cloud
+  slogan: "L'infrastructure commerciale qui transforme chaque visiteur en client qualifié"
+  description: "Plateforme B2B multipage tout-en-un : acquisition haute conversion, simulateur tarifaire, suivi analytique temps réel et agent IA de supervision."
+  type_organisation: Éditeur SaaS B2B
+  domaine: https://novapulse-cloud.fr
+  langue: fr
+  email: bonjour@novapulse-cloud.fr
+  telephone: "+33 1 86 95 42 10"
+  adresse: "42 Avenue de l'Opéra, 75002 Paris"
+  devise: EUR
+  symbole_devise: €
+  raison_sociale: "NovaPulse Cloud SAS"
+  siret: "894 512 309 00024"
+  hebergeur: "Vercel Inc. / OVHcloud Europe — Données hébergées en Union Européenne"
+  dpo_email: dpo@novapulse-cloud.fr
+
+Theme:
+  nom: Éditorial SaaS Graphite & Cobalt
+  mode: clair
+  couleur_fond: "#F8FAFC"
+  couleur_surface: "#FFFFFF"
+  couleur_texte: "#0F172A"
+  couleur_accent: "#2563EB"
+  police_titre: Plus Jakarta Sans
+  police_texte: DM Sans
+  animation_globale: glisse-haut
+
+Variables:
+  Variable tarif_utilisateur:
+    valeur: 29.00
+    unite: €
+    description: Tarif mensuel par siège actif
+  Variable frais_onboarding:
+    valeur: 450.00
+    unite: €
+    description: Forfait déploiement et formation équipe
+
+Legales:
+  editeur: "NovaPulse Cloud SAS — Capital social 120 000 € — RCS Paris 894 512 309"
+  siret: "894 512 309 00024"
+  hebergeur: "OVHcloud SAS (Roubaix, France) & Vercel Edge Europe"
+  dpo_email: dpo@novapulse-cloud.fr
+  mentions_supplementaires: "Directeur de la publication : Camille Laurent, Présidente. Tous les contenus, marques et interfaces présentés sur ce site sont protégés par le droit de la propriété intellectuelle."
+  confidentialite_texte: "Conformément au RGPD (Règlement UE 2016/679), les données collectées via nos formulaires (nom, email, message, estimations) sont traitées exclusivement pour répondre à vos demandes commerciales. Durée maximale de conservation : 36 mois. Vous pouvez exercer vos droits d'accès, de rectification et d'effacement à tout moment."
+  cgu_texte: "L'accès aux pages publiques et au simulateur de devis est libre. Les abonnements professionnels font l'objet d'un contrat de service (SLA 99,9 %) sans engagement caché, résiliable avec un préavis de 30 jours."
+
+Securite:
+  two_factor_optionnel: true
+  max_tentatives_connexion: 8
+  duree_blocage_minutes: 15
+
+Integrations:
+  emailing_fournisseur: resend
+  sauvegarde_auto: true
+  frequence_rapports_ia: hebdomadaire
+
+BaseConnaissance:
+  Entree Deploiement:
+    categorie: onboarding
+    contenu: "Le déploiement complet de NovaPulse Cloud prend moins de 5 jours ouvrés avec import des données existantes."
+  Entree Conformite:
+    categorie: securite
+    contenu: "Chiffrement TLS en transit, hachage scrypt, double authentification TOTP et hébergement conforme RGPD en Europe."
+  Entree Support:
+    categorie: support
+    contenu: "Notre équipe support répond sous 2 heures ouvrées pour les plans Croissance et Entreprise."
+
+SEO:
+  auto_optimisation: true
+  mots_cles_cibles: ["plateforme conversion B2B", "agent IA supervision", "tarifs SaaS transparents"]
+
+ReseauxSociaux:
+  plateformes: ["LinkedIn", "X", "YouTube"]
+
+Chatbot:
+  actif: true
+  nom_assistant: Assistant NovaPulse
+  modele: gemini-4-hydrogen
+  lire_tout_le_site: true
+  optimiser_seo_aeo: true
+  message_accueil: "Bonjour ! Posez-moi vos questions sur nos fonctionnalités, tarifs mensuels/annuels ou délais de mise en ligne."
+  suggestions: ["Quels sont vos tarifs mensuels et annuels ?", "Comment fonctionne la sécurité 2FA ?", "Combien de temps dure le déploiement ?"]
+
+BulleDiscussion:
+  active: true
+  label: Poser une question
+
+Page Accueil:
+  slug: accueil
+  description: "Plateforme SaaS multipage haute conversion : pages optimisées, tarifs transparents, back-office sécurisé 2FA et agent IA temps réel."
+  Hero:
+    titre: "Convertissez plus de visiteurs, sans complexité technique"
+    sous_titre: "Déployez un site multipage animé, gérez vos contenus sans coder et pilotez vos conversions grâce à notre agent IA de supervision."
+    bouton_texte: Découvrir les tarifs
+    bouton_lien: "/tarifs"
+    bouton_secondaire_texte: Explorer les fonctionnalités
+    bouton_secondaire_lien: "/fonctionnalites"
+    metriques: ["+42 % de leads qualifiés", "Déploiement en 5 jours", "Conformité RGPD & 2FA"]
+    animation: inclinaison-souris
+
+  Partenaires:
+    titre: "Adopté par des équipes exigeantes en Europe"
+    Partenaire Atelier:
+      nom: Atelier Valois
+      secteur: Architecture B2B
+    Partenaire Horizon:
+      nom: Studio Horizon
+      secteur: Conseil Digital
+    Partenaire Nord:
+      nom: LogiNord Europe
+      secteur: Supply Chain
+    Partenaire Helios:
+      nom: Groupe Hélios
+      secteur: Énergie Solaire
+    Partenaire Mercure:
+      nom: Maison Mercure
+      secteur: Retail Premium
+
+  Statistiques:
+    sous_titre: Résultats mesurés
+    titre: "Des performances concrètes dès les premières semaines"
+    colonnes: 4
+    animation: glisse-haut
+    Metrique Conversion:
+      valeur: "+42%"
+      label: Hausse des demandes qualifiées
+      detail: Constatée après refonte des pages et CTA stratégiques.
+    Metrique Vitesse:
+      valeur: "99/100"
+      label: Score performance & SEO
+      detail: Architecture légère sans surcharge JavaScript.
+    Metrique Temps:
+      valeur: "5j"
+      label: Mise en production
+      detail: De l'atelier initial à la mise en ligne complète.
+    Metrique Dispo:
+      valeur: "99.9%"
+      label: Disponibilité garantie
+      detail: Sauvegardes automatisées et monitoring continu.
+
+  Cartes:
+    sous_titre: Bénéfices clés
+    titre: "Tout ce qu'il faut pour acquérir, convaincre et convertir"
+    colonnes: 3
+    animation: zoom-3d
+    Carte Conversion:
+      numero: "01"
+      badge: Front-Office
+      titre: Pages rapides & animées
+      description: "Architecture multipage soignée avec animations 2D/3D fluides, mode clair/sombre et parcours d'achat lisible sur mobile."
+      elements: ["Temps de chargement optimisé", "Balises SEO & Schema.org intégrées", "Pages légales RGPD automatiques"]
+    Carte BackOffice:
+      numero: "02"
+      badge: Back-Office
+      titre: Administration sans code
+      description: "Modifiez textes, tarifs, équipes et témoignages en direct depuis un espace sécurisé avec double authentification TOTP."
+      elements: ["Boîte de réception CRM & export CSV", "Historique de versions restaurables", "Sauvegardes base de données en 1 clic"]
+    Carte Supervision:
+      numero: "03"
+      badge: Agent IA
+      titre: Supervision & alertes proactives
+      description: "Posez vos questions en langage naturel sur le trafic, recevez des bilans automatisés et détectez les anomalies."
+      elements: ["Alertes chute de trafic ou spam", "Rapports quotidiens & hebdomadaires", "Recommandations d'optimisation CTA"]
+
+  Temoignages:
+    sous_titre: Retours clients
+    titre: "Ils ont transformé leur acquisition en ligne"
+    colonnes: 3
+    Avis Dirigeante:
+      auteur: Claire Delorme
+      role: Directrice Marketing
+      entreprise: Atelier Valois
+      resultat: "+51 % de leads"
+      commentaire: "Nous avons remplacé trois outils dispersés par une seule plateforme claire. L'équipe modifie les tarifs en deux minutes et l'assistant IA nous alerte dès qu'une page sous-performe."
+    Avis Directeur:
+      auteur: Thomas Benali
+      role: Fondateur
+      entreprise: LogiNord Europe
+      resultat: "ROI en 3 semaines"
+      commentaire: "Le simulateur de devis et le CRM intégré nous font gagner quatre heures par semaine. L'export CSV et les statuts de suivi sont devenus indispensables."
+    Avis CTO:
+      auteur: Nadia Khelifi
+      role: Responsable Opérations
+      entreprise: Groupe Hélios
+      resultat: "Conformité validée"
+      commentaire: "La double authentification 2FA, les pages RGPD automatiques et les sauvegardes en base nous ont permis de passer l'audit sécurité sans aucune réserve."
+
+  Callout:
+    titre: "Prêt à lancer votre nouvelle vitrine commerciale ?"
+    texte: "Testez notre simulateur de budget sur la page Tarifs ou planifiez un échange direct avec notre équipe parisienne."
+
+Page Fonctionnalités:
+  slug: fonctionnalites
+  description: "Présentation détaillée de l'architecture multipage, des cas d'usage concrets et du comparatif technique."
+  Hero:
+    titre: "Une architecture pensée pour la conversion et le pilotage"
+    sous_titre: "Chaque brique relie l'expérience visiteur, la gestion de leads et l'analyse IA en temps réel."
+    bouton_texte: Estimer mon abonnement
+    bouton_lien: "/tarifs"
+    animation: glisse-haut
+
+  Cartes:
+    sous_titre: Cas d'usage concrets
+    titre: "Quatre piliers intégrés nativement"
+    colonnes: 2
+    Carte Acquisition:
+      numero: "01"
+      badge: SEO & AEO
+      titre: Visibilité Google & moteurs IA
+      description: "Génération automatique du sitemap.xml, robots.txt, manifeste llms.txt et données structurées Schema.org."
+      bouton_texte: Voir les tarifs
+      bouton_lien: "/tarifs"
+    Carte Pilotage:
+      numero: "02"
+      badge: Analytics
+      titre: Mesure des clics & taux de conversion
+      description: "Suivi précis des pages vues, sources d'acquisition, clics sur les CTA et performance par page sans scripts lourds."
+      bouton_texte: Nous contacter
+      bouton_lien: "/a-propos"
+    Carte CRM:
+      numero: "03"
+      badge: Leads
+      titre: Boîte de réception CRM centralisée
+      description: "Qualifiez chaque prospect (nouveau, contacté, converti), ajoutez vos notes internes et exportez vos listes au format CSV."
+      bouton_texte: Demander une démo
+      bouton_lien: "/a-propos#contact"
+    Carte Securite:
+      numero: "04"
+      badge: Protection
+      titre: Défense active & sauvegardes
+      description: "Protection anti force brute, champs honeypot anti-spam, hachage scrypt, 2FA TOTP et restauration complète en un clic."
+      bouton_texte: Voir nos mentions légales
+      bouton_lien: "/mentions-legales"
+
+  Produits:
+    sous_titre: Modules complémentaires
+    titre: "Extensions métiers chiffrées à l'avance"
+    colonnes: 3
+    Produit Onboarding:
+      nom: Pack Déploiement Rapide
+      formule: "{frais_onboarding}"
+      description: "Atelier d'architecture, import de vos contenus existants et configuration complète de la sécurité."
+      categorie: Accompagnement
+      bouton_texte: Réserver un créneau
+      bouton_lien: "/a-propos#contact"
+    Produit Equipe:
+      nom: Licence Siège Collaborateur
+      formule: "{tarif_utilisateur}"
+      unite: mois
+      description: "Accès administrateur ou éditeur supplémentaire avec journaux d'activité individuels."
+      categorie: Extension
+      bouton_texte: Simuler mon besoin
+      bouton_lien: "/tarifs#devis"
+    Produit AuditSEO:
+      nom: Sprint SEO & Contenus
+      prix: "650.00"
+      description: "Optimisation sémantique des 5 pages clés et rédaction de 10 fiches pour l'assistant IA."
+      categorie: Conseil
+      bouton_texte: Parler à un expert
+      bouton_lien: "/a-propos#contact"
+
+  Comparatif:
+    sous_titre: Comparatif transparent
+    titre: "Pourquoi choisir NovaPulse Cloud ?"
+    description: "Comparaison directe face aux empilements de plugins traditionnels."
+    colonne_nous: "NovaPulse Cloud"
+    colonne_autre: "CMS + Plugins tiers"
+    Critere Secu:
+      nom: Authentification 2FA & anti force brute
+      detail: Protection native sans module payant
+      nous: "Inclus nativement"
+      autre: "Extension payante"
+    Critere IA:
+      nom: Agent IA de supervision & alertes
+      detail: Chat propriétaire connecté aux vraies statistiques SQL
+      nous: "Inclus en temps réel"
+      autre: "Absent ou export manuel"
+    Critere Editeur:
+      nom: Éditeur de pages & tarifs sans code
+      detail: Aperçu cohérent et historique restaurable
+      nous: "Éditeur intégré + Undo"
+      autre: "Risque de casse de mise en page"
+    Critere RGPD:
+      nom: Pages légales & sauvegardes DB
+      detail: Mentions, Confidentialité et CGU/CGV générées
+      nous: "Automatisé & export JSON"
+      autre: "Configuration manuelle"
+
+Page Tarifs:
+  slug: tarifs
+  description: "Grille tarifaire transparente avec sélecteur mensuel ou annuel, simulateur de devis et FAQ facturation."
+  Hero:
+    titre: "Des tarifs lisibles, évolutifs et sans frais cachés"
+    sous_titre: "Basculez entre facturation mensuelle et annuelle (-20 %) puis chiffrez votre déploiement en direct."
+    bouton_texte: Accéder au simulateur
+    bouton_lien: "#devis"
+    animation: glisse-haut
+
+  Tarifs:
+    sous_titre: Grille tarifaire
+    titre: "Choisissez le plan adapté à votre structure"
+    description: "Tous nos plans incluent l'hébergement sécurisé, l'éditeur visuel et les pages légales conformes RGPD."
+    colonnes: 3
+    label_mensuel: Mensuel
+    label_annuel: Annuel
+    remise_annuelle: "-20 %"
+    Plan Starter:
+      nom: Essentiel
+      cible: Indépendants & petites équipes
+      prix_mensuel: "79"
+      prix_annuel: "63"
+      unite: mois
+      elements: ["Jusqu'à 5 pages éditables", "Boîte de réception CRM & export CSV", "Pages légales RGPD automatiques", "Certificat SSL & anti-spam"]
+      bouton_texte: Démarrer avec Essentiel
+      bouton_lien: "/a-propos#contact"
+    Plan Pro:
+      nom: Croissance
+      cible: PME & équipes commerciales en forte croissance
+      prix_mensuel: "169"
+      prix_annuel: "135"
+      unite: mois
+      recommande: true
+      badge: Recommandée
+      elements: ["Pages & blocs illimités", "Agent IA Supervision + alertes proactives", "Simulateur de devis & i18n multilingue", "Double authentification 2FA & sauvegardes auto"]
+      bouton_texte: Choisir l'offre Croissance
+      bouton_lien: "/a-propos#contact"
+    Plan Entreprise:
+      nom: Entreprise
+      cible: Groupes multi-équipes & exigences sur mesure
+      prix_mensuel: "390"
+      prix_annuel: "312"
+      unite: mois
+      elements: ["Multi-administrateurs & rôles avancés", "Rapports IA hebdomadaires personnalisés", "Intégrations API & webhooks dédiés", "SLA 99,9 % & interlocuteur dédié"]
+      bouton_texte: Demander une offre dédiée
+      bouton_lien: "/a-propos#contact"
+
+  Devis:
+    titre: Simulateur de budget de déploiement
+    description: "Calculez votre première année selon le nombre d'utilisateurs admin et l'option d'accompagnement."
+    formule: "{sieges} * {tarif_utilisateur} * 12 + {onboarding} * {frais_onboarding}"
+    bouton_texte: Enregistrer cette estimation
+    Champ sieges:
+      label: Nombre de sièges administrateurs
+      type: nombre
+      defaut: 3
+      min: 1
+      max: 50
+    Champ onboarding:
+      label: Accompagnement déploiement initial
+      type: choix
+      options: [{"valeur": "1", "label": "Oui — Pack clé en main (+450 €)"}, {"valeur": "0", "label": "Non — Déploiement autonome (0 €)"}]
+
+  FAQ:
+    titre: Questions fréquentes sur la facturation
+    Question Changement:
+      question: "Puis-je changer de formule mensuelle ou annuelle à tout moment ?"
+      reponse: "Oui, vous pouvez passer du plan Essentiel au plan Croissance en un clic depuis votre espace administration avec calcul au prorata."
+    Question Engagement:
+      question: "Y a-t-il un engagement minimum sur la formule mensuelle ?"
+      reponse: "Aucun engagement sur l'abonnement mensuel. La formule annuelle bénéficie d'une remise immédiate de 20 % avec facture annuelle unique."
+    Question Donnees:
+      question: "Que deviennent nos leads et sauvegardes si nous résilions ?"
+      reponse: "Vous pouvez exporter l'intégralité de vos leads en CSV et télécharger une sauvegarde JSON complète de la base à tout instant."
+
+Page À propos & Contact:
+  slug: a-propos
+  description: "Histoire de NovaPulse Cloud, présentation de l'équipe dirigeante et formulaire de contact connecté à la base."
+  Hero:
+    titre: "Construire des sites B2B rapides, souverains et mesurables"
+    sous_titre: "Fondée à Paris en 2022, notre équipe réunit ingénieurs produit, experts SEO et spécialistes cybersécurité."
+    bouton_texte: Écrire à l'équipe
+    bouton_lien: "#contact"
+    animation: glisse-haut
+
+  Texte:
+    titre: Notre approche produit
+    contenu: "Trop d'entreprises perdent des semaines à maintenir des sites fragiles où le design, la sécurité et l'analyse de données sont fragmentés. Nous avons conçu NovaPulse Cloud pour réunir une vitrine haut de gamme, un back-office robuste protégé par 2FA et une supervision IA transparente."
+
+  Equipe:
+    sous_titre: Équipe dirigeante
+    titre: "Les personnes derrière la plateforme"
+    colonnes: 3
+    Membre Camille:
+      nom: Camille Laurent
+      role: Co-fondatrice & Présidente
+      bio: "Ex-Directrice Produit B2B, elle supervise l'expérience utilisateur, l'accessibilité et l'accompagnement des grands comptes."
+      specialite: Produit & Conversion
+    Membre Maxime:
+      nom: Maxime Girard
+      role: Co-fondateur & CTO
+      bio: "Spécialiste architecture Python, sécurité applicative et performances web, garant de la résilience de la plateforme."
+      specialite: Sécurité & Cloud
+    Membre Sarah:
+      nom: Sarah Benmoussa
+      role: Responsable Data & Agent IA
+      bio: "Conçoit les modèles de détection d'anomalies, les résumés automatisés et le pilotage SEO/AEO."
+      specialite: IA & Analytics
+
+  Contact:
+    titre: Échangeons sur votre projet
+    description: "Chaque message est enregistré directement dans notre espace de suivi avec réponse garantie sous 24h ouvrées."
+    email: bonjour@novapulse-cloud.fr
+    telephone: "+33 1 86 95 42 10"
+    adresse: "42 Avenue de l'Opéra, 75002 Paris"
+    horaires: "Lundi – Vendredi, 9h00 – 18h30"
+    bouton_texte: Envoyer ma demande
+
+  SocialFeed:
+    titre: Suivez nos publications produit
+    description: "Retours d'architecture, guides conversion et nouveautés hebdomadaires."
+    cta_texte: "Liens tracés automatiquement pour mesurer vos canaux d'acquisition."

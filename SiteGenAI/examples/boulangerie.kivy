@@ -1,0 +1,128 @@
+Site: Boulangerie Artisanale Dorée
+  slogan: "Pain au levain naturel et viennoiseries pur beurre à Lyon"
+  description: "Boulangerie artisanale à Lyon : pains au levain naturel, croissants pur beurre AOP, coffrets réunion et devis traiteur en ligne."
+  domaine: https://boulangerie-doree.fr
+  langue: fr
+  email: bonjour@boulangerie-doree.fr
+  telephone: "+33 4 72 00 11 22"
+  adresse: "18 Rue Mercière, 69002 Lyon"
+  devise: EUR
+  symbole_devise: €
+  type_organisation: LocalBusiness
+
+Theme:
+  nom: Fournil Éditorial
+  mode: clair
+  couleur_fond: "#FAF8F5"
+  couleur_surface: "#FFFFFF"
+  couleur_texte: "#1C1917"
+  couleur_accent: "#B45309"
+  couleur_bordure: "#E7E5E4"
+  police_titre: Plus Jakarta Sans
+  police_texte: DM Sans
+  animation_globale: glisse-haut
+
+Composant CarteProduit@Produit:
+  animation: inclinaison-souris
+  rayon: 14px
+
+Variables:
+  Variable prix_plateau_unite:
+    valeur: 3.50
+    unite: €
+    description: Tarif unitaire par pièce en coffret réunion
+  Variable frais_livraison:
+    valeur: 12.00
+    unite: €
+    description: Forfait livraison à Lyon et agglomération
+
+BaseConnaissance:
+  Entree Horaires:
+    categorie: pratique
+    contenu: "Ouvert du mardi au dimanche de 6h30 à 19h30. Retrait en boutique ou livraison dès 7h00."
+  Entree Allergenes:
+    categorie: faq
+    contenu: "Tous nos pains sont pétris sans additifs avec des farines françaises Label Rouge et du beurre Charentes-Poitou AOP."
+
+SEO:
+  auto_optimisation: true
+  mots_cles_cibles: ["boulangerie artisanale Lyon", "pain au levain", "traiteur petit déjeuner Lyon"]
+
+Chatbot:
+  actif: true
+  nom_assistant: Conseiller Fournil
+  modele: gemini-4-hydrogen
+  lire_tout_le_site: true
+  optimiser_seo_aeo: true
+
+BulleDiscussion:
+  active: true
+  label: Poser une question
+
+Page Accueil:
+  slug: accueil
+  description: "Découvrez nos pains au levain, viennoiseries AOP et simulateur de devis traiteur à Lyon."
+  Hero:
+    titre: "Le vrai goût du levain et du beurre AOP à Lyon"
+    sous_titre: "Fabrication artisanale chaque matin dès 4h, farines biologiques locales et livraison entreprise."
+    bouton_texte: Calculer un devis traiteur
+    bouton_lien: "#devis"
+    animation: inclinaison-souris
+
+  Produits:
+    titre: Nos spécialités du fournil
+    colonnes: 3
+    Produit PainLevain@CarteProduit:
+      nom: Pain de Campagne au Levain
+      prix: "5.20"
+      unite: pièce
+      categorie: Pains
+      description: "Fermentation lente de 24 heures sur levain liquide, croûte dorée et mie alvéolée."
+    Produit CroissantAOP@CarteProduit:
+      nom: Croissant Pur Beurre AOP
+      prix: "1.65"
+      unite: pièce
+      categorie: Viennoiseries
+      description: "Feuilletage croustillant au beurre Charentes-Poitou AOP façonné à la main."
+    Produit CoffretReunion@CarteProduit:
+      nom: Coffret Réunion
+      formule: "{prix_plateau_unite} * 10 + {frais_livraison}"
+      unite: coffret
+      categorie: Traiteur
+      badge: Entreprise
+      description: "Assortiment de 10 viennoiseries artisanales et livraison incluse à Lyon."
+
+  Devis:
+    titre: Devis traiteur instantané
+    description: "Calculez le montant exact de votre commande entreprise."
+    formule: "{personnes} * {prix_plateau_unite} + {frais_livraison}"
+    Champ personnes:
+      label: Nombre de personnes
+      type: nombre
+      defaut: 12
+      min: 5
+      max: 200
+
+  Avis:
+    auteur: Claire Moreau
+    role: Office Manager
+    entreprise: Studio Presqu'île
+    commentaire: "Nos équipes attendent les croissants du vendredi avec impatience, livraison ponctuelle dès 8h."
+    resultat: "24 livraisons ponctuelles"
+
+  FAQ:
+    titre: Questions fréquentes
+    Question Horaires:
+      question: "Quels sont vos horaires d'ouverture ?"
+      reponse: "La boulangerie vous accueille du mardi au dimanche de 6h30 à 19h30 sans interruption."
+    Question Livraison:
+      question: "Livrez-vous les coffrets en entreprise à Lyon ?"
+      reponse: "Oui, la livraison est assurée sur Lyon pour un forfait fixe de {frais_livraison} €."
+    Question Farines:
+      question: "Quelles farines et quel beurre utilisez-vous ?"
+      reponse: "Nous utilisons exclusivement des farines régionales biologiques et du beurre AOP Charentes-Poitou."
+
+  Contact:
+    titre: Passer commande ou nous écrire
+    description: "Commande spéciale ou événement sur mesure ? Réponse sous 2 heures."
+    bouton_texte: Envoyer ma demande

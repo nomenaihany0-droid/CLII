@@ -1,0 +1,15 @@
+Site: Studio Horizon Digital
+Description: Agence web spécialisée en référencement naturel SEO, AEO et automatisation à Nantes.
+Email: contact@studio-horizon.fr
+Accent: #0284C7
+
+Page Accueil:
+  Votre visibilité Google et IA, pilotée avec précision
+  Nous concevons des sites rapides optimisés pour Google Search et les moteurs de réponse conversationnels.
+  Nos offres phares
+  - Audit SEO & AEO complet | 890.00 | Cartographie des requêtes, Schema.org et structuration sémantique.
+  - Refonte Performance & Conversion | 2400.00 | Interface sur mesure, suivi Analytics GA4 et optimisation des leads.
+
+Page Contact:
+  Prenons rendez-vous
+  Écrivez-nous pour recevoir une proposition chiffrée sous 24 heures.

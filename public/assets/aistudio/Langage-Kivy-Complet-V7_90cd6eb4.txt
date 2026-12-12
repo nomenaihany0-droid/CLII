@@ -1,0 +1,1253 @@
+================================================================================
+LANGAGE KIVY SITEGENAI v7 — DOCUMENTATION COMPLETE A 100%
+Un seul fichier .kivy = tout le site.
+CSS + HTML5 + JavaScript + Backend + Base de Donnees + Langues + Chatbot
+Inclut : adaptation de style par chainage style1.fond(rouge).taille(petit).transition(0.12s)
+================================================================================
+
+0. C'EST QUOI TON KIVY
+-----------------------
+Tu n'ecris pas du HTML, ni du CSS, ni du JavaScript, ni du Python, ni du SQL.
+Tu ecris des commandes en francais, dans un seul fichier .kivy, et SiteGenAI traduit
+chaque commande en HTML + CSS + JavaScript + Python Django + SQL.
+Un fichier = un site entier. Si une commande est mal ecrite, le site ne se genere pas.
+Il ne genere jamais un site faux en silence.
+
+1. REGLES D'OR
+---------------
+R1. Une idee = une seule syntaxe de base, mais 2 facons d'adapter un style (voir section 3.4).
+R2. Ordre fixe des methodes : Nom: Valeur .place() .style() .animation() .bouton() .secours()
+R3. Un nom = une seule chose, dans tout le fichier. Forme Page_Nom. Ex : Accueil_hero_titre.
+R4. Explicite, pas devine. Si inconnu, erreur, jamais de choix a ta place.
+R5. Francais standard, sans accent dans les mots-cles, minuscules pour les commandes.
+    Textes visibles : accents autorises. Mots-cles : jamais d'accent.
+R6. Dev = strict, Prod = tolerant. En dev, photo manquante = erreur bloquante. En prod, affiche secours.
+R7. Statique != Django. Ce qui ecrit en base est interdit en statique.
+
+2. STRUCTURE COMPLETE — ORDRE EXACT
+--------------------------------------
+style_nom = { ... }
+animation_nom = { ... }
+
+BaseDeDonnees:
+   Table NomTable:
+      Colonne nom_colonne: type, options...
+
+Fonction nom_fonction():
+   ...
+
+Fonction async nom_fonction_async():
+   ...
+
+Variable nom_variable: valeur
+
+Langue LANGUAGE:
+   BoutonRadio:
+      ...
+
+Mon_site:
+   Standard Standard1:
+      Navigation:
+         ...
+
+   Admin:
+      ...
+
+   Page Accueil:
+      Standard1:
+      Section Hero:
+         Texte ...: ...
+         Photo ...: ...
+      Section Preuves:
+         ...
+      Section Offres:
+         ...
+      Section Prix:
+         ...
+      Section FAQ:
+         ...
+      Section Contact:
+         ...
+   Page Offres:
+      ...
+
+- Un seul Mon_site: par fichier. Un seul BaseDeDonnees:. Un seul Langue LANGUAGE:.
+- Dictionnaires, BaseDeDonnees, Fonctions, Variables, Langue toujours AVANT Mon_site:.
+- Page s'ecrit toujours "Page NomPage:", Section toujours "Section NomSection:".
+- Un element ne va jamais directement dans Mon_site: ou Page:. Il va dans une Section.
+
+3. STYLES — TOUT LE CSS 2D/3D
+--------------------------------
+3.1. Definir un style
+style1 = {
+   fond: bleu,
+   texte: blanc,
+   forme: carre_arrondie,
+   taille: grand,
+   gras: oui,
+   padding: 16px,
+   bordure: 1px bleu clair,
+   ombre: douce,
+   perspective: 1300px,
+   style_3d: conserver,
+   face_arriere: cachee,
+   transition: 0.18s,
+   hover: { fond: bleu_fonce, deplacement: haut 2px },
+   click: { fond: vert, deplacement: bas 4px },
+   focus: { bordure: 2px rouge },
+   mobile: { taille: petit, padding: 8px, perspective: aucune, rotation_3d: aucune },
+   tablet: { taille: moyen }
+}
+
+3.2. Toutes les cles
+fond, texte, taille, gras, police, forme, bordure, padding, marge, ombre, opacite,
+affichage, direction, alignement,
+deplacement, rotation, echelle, inclinaison,
+perspective, style_3d, deplacement_3d, rotation_3d, echelle_3d, face_arriere, origine, transition,
+hover, click, focus, mobile, tablet, desktop
+
+Traductions CSS :
+fond -> background, texte -> color, taille -> font-size, gras -> font-weight,
+police -> font-family, forme -> border-radius, bordure -> border,
+padding -> padding, marge -> margin, ombre -> box-shadow, opacite -> opacity,
+affichage -> display, direction -> flex-direction, alignement -> text-align,
+deplacement -> translate(), rotation -> rotate(), echelle -> scale(), inclinaison -> skew(),
+perspective -> perspective, style_3d -> transform-style, deplacement_3d -> translate3d(),
+rotation_3d -> rotateX()/rotateY()/rotateZ(), echelle_3d -> scale3d(),
+face_arriere -> backface-visibility, origine -> transform-origin, transition -> transition,
+hover -> :hover, click -> :active, focus -> :focus,
+mobile -> @media mobile, tablet -> @media tablet, desktop -> @media desktop
+
+Valeurs standard :
+forme: carre / carre_arrondie / rond / 12px
+taille: petit / moyen / grand / tres_grand / 12px / 24px
+gras: oui / non
+ombre: aucune / douce / forte
+style_3d: conserver / plat
+face_arriere: cachee / visible
+alignement: gauche / centre / droite
+direction: ligne / colonne
+affichage: flex / grid / bloc / cache
+
+Regle 3D + mobile obligatoire :
+Si un style contient perspective ou rotation_3d ou deplacement_3d, il DOIT contenir
+mobile: { perspective: aucune, rotation_3d: aucune, deplacement_3d: aucune }.
+Sinon erreur STYLE_3D_SANS_MOBILE.
+
+3.3. Appeler un style — syntaxe de base
+Texte A: "A" .style(style1)
+Texte B: "B" .style(style1, fond: rouge)
+Texte C: "C" .style(style1, style2)
+Texte D: "D" .style(style1, style2, fond: vert)
+- .style(style1) = applique tel quel.
+- .style(style1, fond: rouge) = applique style1, change juste fond pour cet element. style1 d'origine ne bouge pas.
+- .style(style1, style2) = fusionne, style2 gagne sur les cles communes.
+- .style(style1, style2, fond: vert) = fusionne + adaptation directe, adaptation gagne.
+
+3.4. ADAPTER UN STYLE PAR CHAINAGE — style1.fond(rouge).taille(petit).transition(0.12s)
+--------------------------------------------------------------------------------------------
+OUI, c'est dans le langage, et c'est la 2e facon officielle d'adapter un style.
+C'est l'adaptation par chainage sur le style lui-meme, au moment de l'appel.
+
+Principe :
+Tu prends un style deja defini, par exemple style1, et tu enchaines des methodes qui
+portent le nom d'une cle de style, avec la nouvelle valeur entre parentheses.
+Chaque methode change UNE cle, et renvoie le style modifie, pour que tu puisses en enchainer une autre.
+Le style d'origine, style1, ne bouge JAMAIS. Tu obtiens une copie modifiee, juste pour cet element.
+
+Syntaxe exacte :
+style1.fond(rouge).taille(petit).transition(0.12s)
+
+Lecture, de gauche a droite :
+- style1 = prends le dictionnaire style1
+- .fond(rouge) = dans cette copie, mets fond = rouge
+- .taille(petit) = dans cette copie, mets taille = petit
+- .transition(0.12s) = dans cette copie, mets transition = 0.12s
+
+Exemples complets, dans un element :
+Texte Accueil_t1: "Bonjour" .style(style1.fond(rouge).taille(petit).transition(0.12s))
+Texte Accueil_t2: "Offre" .style(style1.fond(vert).forme(rond))
+Photo Accueil_p1: "photo.jpg" .style(style_carte.ombre(forte).padding(20px))
+Texte Accueil_t3: "Prix" .style(style1.fond(rouge).taille(petit).transition(0.12s).ombre(douce).bordure(2px rouge))
+
+Regles du chainage de style :
+C1. Chaque methode = une cle de style valide. Ex : .fond(), .texte(), .taille(), .forme(),
+    .padding(), .marge(), .bordure(), .ombre(), .opacite(), .alignement(), .direction(),
+    .affichage(), .deplacement(), .rotation(), .echelle(), .inclinaison(),
+    .perspective(), .style_3d(), .deplacement_3d(), .rotation_3d(), .echelle_3d(),
+    .face_arriere(), .origine(), .transition(), .gras(), .police().
+    Si tu ecris .couleur(rouge) et que "couleur" n'est pas une cle, erreur CLE_STYLE_INCONNUE.
+C2. Chaque methode prend UNE SEULE valeur entre parentheses. Ex : .fond(rouge), .taille(petit),
+    .transition(0.12s). Pas de virgule dedans, pas de deux valeurs.
+    Pour une valeur avec espace, on utilise underscore : .fond(bleu_fonce), .forme(carre_arrondie).
+C3. Tu peux enchainer autant de methodes que tu veux, dans n'importe quel ordre, mais
+    sans repeter la meme cle deux fois dans le meme chainage.
+    INTERDIT : style1.fond(rouge).fond(vert) -> erreur CLE_STYLE_DUPLIQUEE. Choisis une seule valeur.
+C4. Le chainage se fait DANS .style(...), pas a la place de .style(...).
+    BON : .style(style1.fond(rouge).taille(petit))
+    INTERDIT : .fond(rouge).taille(petit) tout seul, sans .style(), sans style de base.
+    Tu dois toujours partir d'un style defini : style1, style_carte, etc.
+C5. Tu peux combiner chainage + adaptation directe :
+    .style(style1.fond(rouge).taille(petit), fond: vert)
+    Dans ce cas, l'adaptation directe (fond: vert) gagne sur le chainage, parce qu'elle est en dernier.
+C6. Tu peux combiner chainage + fusion :
+    .style(style1.fond(rouge), style2.taille(petit))
+    = prends style1 avec fond rouge, fusionne avec style2 avec taille petit, style2 gagne sur les cles communes.
+C7. Le chainage ne modifie jamais le dictionnaire d'origine.
+    Si style1 = { fond: bleu, taille: grand }, et que tu fais .style(style1.fond(rouge)),
+    le prochain element qui fait .style(style1) aura toujours fond: bleu, taille: grand.
+C8. Chainage pour les sous-dictionnaires hover / mobile :
+    Pour changer juste le hover, tu utilises l'adaptation directe, pas le chainage :
+    .style(style1, hover: { fond: rouge })
+    Le chainage .hover(...) n'existe pas, pour eviter la confusion.
+
+Exemples compares — les 2 facons disent la meme chose, tu choisis celle que tu preferes :
+Facon 1, adaptation directe :
+Texte A: "A" .style(style1, fond: rouge, taille: petit, transition: 0.12s)
+Facon 2, chainage sur le style :
+Texte A: "A" .style(style1.fond(rouge).taille(petit).transition(0.12s))
+Les deux donnent exactement le meme resultat. La facon 2 est plus lisible quand tu as
+beaucoup d'adaptations, parce que chaque adaptation est une methode separee.
+
+Cas reel — ta photo hero qui change de fond et de taille :
+style_hero = { fond: blanc, texte: noir, forme: carre_arrondie, taille: grand, transition: 0.18s }
+Photo Accueil_hero: "photo.jpg" .style(style_hero.fond(rouge).taille(petit).transition(0.12s))
+= meme hero, mais fond rouge, taille petit, transition plus rapide, juste pour cette photo.
+
+INTERDIT :
+- .style(style1.fond(rouge).fond(vert)) -> meme cle 2 fois
+- .style(fond(rouge)) -> pas de style de base
+- .style(style1).fond(rouge) -> chainage apres .style(), pas dedans
+- style1.fond(rouge) tout seul, hors d'un .style() -> pas d'effet
+
+3.5. Adaptation d'animation par chainage — meme logique
+Tu peux aussi adapter une animation par chainage, de la meme facon :
+animation_shake.duree(1s).repetition(infini)
+Exemple :
+Texte A: "A" .animation(animation_shake.duree(1s).repetition(infini))
+Regles identiques : une methode = une cle d'animation, pas de repetition, dans .animation(...), copie seulement.
+
+4. ANIMATIONS
+---------------
+Definir :
+animation_shake = { nom: shake, duree: 0.5s, declencheur: hover, repetition: 1 }
+animation_tilt = { nom: tilt_souris, declencheur: souris_bouge, rotation_3d: x 12deg, y 14deg, transition: 0.18s }
+animation_fondu = { nom: fondu, duree: 1s, declencheur: chargement, opacite: 0 vers 1 }
+animation_flotte = { nom: flotte, duree: 3s, repetition: infini, deplacement: haut 7px vers bas 0px }
+
+Declencheurs autorises : hover, click, chargement, scroll, souris_bouge, doigt_bouge, souris_entre, souris_sort, auto
+- souris_bouge = souris PC. doigt_bouge = tactile mobile. Si souris_bouge, doigt_bouge obligatoire, sinon ANIMATION_SANS_TACTILE.
+Appeler :
+Texte A: "A" .animation(animation_shake)
+Texte B: "B" .animation(animation_shake, animation_fondu)
+Texte C: "C" .animation(animation_shake, duree: 2s)
+Texte D: "D" .animation(animation_shake.duree(1s).repetition(infini))
+INTERDIT : .animation(onhover(shake)), .animation(a1).animation(a2). Le declencheur est dans le dictionnaire.
+
+5. HTML5 — TYPES
+------------------
+<p> -> Texte: | <h1> -> Titre: | <h2> -> Titre2: | <h3> -> Titre3: | <span> -> PetitTexte:
+<img> -> Photo: | <video> -> Video: | <audio> -> Audio: | <canvas> -> Canvas:
+<a> / <button> -> Texte: ... .bouton(...) | <nav> -> Navigation: | <header> -> Section Header:
+<footer> -> Section Footer: | <section> -> Section Nom: | <ul>/<ol> -> Liste: | <li> -> ElementListe:
+<form> -> Formulaire: | <input text> -> Champ Texte: | <input email> -> Champ Email:
+<input password> -> Champ MotDePasse: | <input number> -> Champ Nombre:
+<input date> -> Champ Date: | <input time> -> Champ Heure: | <input range> -> Champ Curseur:
+<input checkbox> -> Champ Case: | <input radio> -> BoutonRadio: | <input file> -> Champ Fichier:
+<select> -> Champ Choix: | <textarea> -> Champ GrandTexte: | <iframe> -> Cadre:
+<table> -> Tableau: | <blockquote> -> Citation: | <code> -> Code:
+
+6. .bouton() — STANDARD
+-------------------------
+Texte Accueil_lien: "Accueil" .place(first) .style(style1) .animation(animation1) .bouton(onclick: aller_offres, style: style_bouton, animation: animation_bouton)
+- .bouton() minuscule, apres .animation(), avant .secours().
+- Arguments nommes : onclick: nom_fonction, style: nom_style, animation: nom_animation.
+- onclick sans argument : onclick: aller_offres. Avec argument : onclick: ajouter_panier(produit_1).
+- Seulement sur Texte, Titre, Photo. Sinon BOUTON_SUR_ELEMENT_INTERDIT.
+- INTERDIT : .Bouton(onclick(fonction())), .Bouton(onclick(...), style(...)).
+
+7. .place() — STANDARD
+------------------------
+Texte A: "A" .place(first)
+Texte B: "B" .place(last)
+Photo P: "photo.jpg" .place(gauche, Accueil_Nomena)
+Photo P2: "photo2.jpg" .place(droite, Accueil_Nomena)
+Texte C: "C" .place(haut, Accueil_Nomena)
+Texte D: "D" .place(bas, Accueil_Nomena)
+Texte E: "E" .place(dans, Accueil_Nomena, BottomLeft)
+Positions : first, last, gauche, droite, haut, bas, dans
+Sous-positions : TopLeft, TopCenter, TopRight, MiddleLeft, Center, MiddleRight, BottomLeft, BottomCenter, BottomRight
+INTERDIT : .place(gauche(Nomena)), .place(dans(Nomena).BottomLeft). Toujours virgules.
+
+8. .secours() — REMPLACE .textesimanquant()
+-----------------------------------------------
+Photo Accueil_p: "photo.jpg" .style(style1) .secours("Il manque une photo", style: style_secours, animation: animation_rouge)
+- .secours() toujours en dernier, apres .bouton().
+- Arguments : texte de secours, puis style: ..., animation: ...
+- Dev : photo manquante = ERREUR bloquante. Prod : affiche texte de secours.
+- INTERDIT : .textesimanquant(...), .secours("...".style(...)).
+
+9. BASE DE DONNEES
+-------------------
+BaseDeDonnees:
+   Table Produit:
+      Colonne cle: texte, unique, obligatoire
+      Colonne francais: texte, obligatoire
+      Colonne anglais: texte, vide_au_debut, etat: auto
+      Colonne malgache: texte, vide_au_debut, etat: auto
+      Colonne espagnol: texte, vide_au_debut, etat: auto
+      Colonne prix: nombre, obligatoire
+      Colonne photo: image
+   Table Client:
+      Colonne nom: texte, obligatoire
+      Colonne email: texte, unique, obligatoire
+      Colonne langue: texte, defaut: francais
+   Table Commande:
+      Colonne produit: lien_vers Produit.cle
+      Colonne client: lien_vers Client.email
+      Colonne quantite: nombre, defaut: 1
+      Colonne date: date, auto: maintenant
+
+Types : texte, nombre, email, date, heure, image, video, audio, booleen, lien_vers
+Options : unique, obligatoire, vide_au_debut, defaut: valeur, auto: maintenant, etat: auto / manuel
+Utilisation :
+Texte Accueil_t1: db("Produit.produit_1.francais").langue = LANGUAGE
+Texte Accueil_prix: db("Produit.produit_1.prix")
+Photo Accueil_p1: db("Produit.produit_1.photo")
+- db("Table.ligne.colonne") toujours 3 parties. .langue = LANGUAGE toujours minuscule, avec espaces autour de =.
+- INTERDIT : .language, .language=LANGUAGE sans espaces.
+
+10. Admin: + Return:
+----------------------
+Admin:
+   Return:
+      nom: Get1
+   Nom:
+      Texte: "Nom"
+      style: style1
+      return_dans: Get1
+   Email:
+      Texte: "Email"
+      type: email
+      return_dans: Get1
+- Return: contient nom: Get1. Chaque champ fait return_dans: Get1. Meme systeme pour Langue.
+
+11. Langue LANGUAGE:
+----------------------
+Langue LANGUAGE:
+   BoutonRadio:
+      Francais:
+         Texte: "Francais"
+         return_dans: LANGUAGE
+      Anglais:
+         Texte: "English"
+         return_dans: LANGUAGE
+      Malgache:
+         Texte: "Malagasy"
+         return_dans: LANGUAGE
+      Espagnol:
+         Texte: "Espanol"
+         return_dans: LANGUAGE
+- LANGUAGE variable globale, 1 seule. BoutonRadio = un seul choix a la fois.
+- Texte statique : file("texte.csv").ligne(50).langue = LANGUAGE
+- Texte dynamique : db("Produit.produit_1.francais").langue = LANGUAGE
+- Chatbot : a l'ecriture, pas a la lecture. Admin ecrit en francais, enregistre, chatbot traduit vers colonnes etat: auto, ecrit dans base. Colonne etat: manuel = chatbot ne touche jamais. Si traduction echoue (429, timeout), reessaie 3 fois, puis laisse francais en fallback, logue. Parser ne traduit jamais.
+- Si colonne LANGUAGE vide ou inexistante, afficher francais + loguer LANGUE_INCONNUE. Jamais vide.
+
+12. Fonction:
+---------------
+Fonction aller_offres():
+   action: aller_a_page Offres
+   animation: animation_fondu
+Fonction ajouter_panier(produit):
+   action: ajouter_panier produit
+   base: ajouter dans Table Commande, produit = produit, quantite = 1
+Fonction async charger_produits():
+   action: chercher dans BaseDeDonnees, Table Produit, toutes
+   return_dans: ListeProduits
+Fonction traduire_tout():
+   action: quand Admin enregistre Produit
+   agent: chatbot, traduire francais vers anglais, malgache, espagnol, ecrire dans BaseDeDonnees
+Fonction si_panier_vide():
+   si quantite == 0:
+      Texte: db("panier_vide").langue = LANGUAGE
+   sinon:
+      Texte: db("panier_plein").langue = LANGUAGE
+Fonction pour_chaque_produit():
+   pour produit dans ListeProduits:
+      Texte: db("Produit.produit.nom").langue = LANGUAGE
+- action:, si:, sinon:, pour:, tant_que:, return_dans: toujours minuscules.
+- Appel : .bouton(onclick: aller_offres) sans parentheses si pas d'argument, onclick: ajouter_panier(produit_1) avec parentheses si argument.
+JS -> Kivy : function -> Fonction:, async function -> Fonction async:, const -> Variable:, if/else -> si:/sinon:, for -> pour:, while -> tant_que:, addEventListener click -> .bouton(onclick:), addEventListener mouseover -> .animation(declencheur: hover), fetch -> base: chercher, localStorage -> base: enregistrer, closure -> Fonction: dans Fonction:, import -> Utiliser:, getElementById -> db(...), return -> return_dans:.
+
+13. Standard: + Navigation: + Page + Section
+----------------------------------------------
+Standard Standard1:
+   Navigation:
+      Accueil
+      Offres
+      Prix
+      Contact
+Page Accueil:
+   Standard1:
+   Section Hero:
+      ...
+- Navigation: remplace Navigation Bar:. Page et Section toujours prefixes.
+
+14. GENERATION — STATIQUE != DJANGO
+--------------------------------------
+Statique :
+sitegenai validate mon_site.kivy
+sitegenai generate mon_site.kivy -o site_statique --backend statique --mode prod
+-> fr/index.html, en/index.html, mg/index.html, style.css, animations.css, script.js, images/
+-> Textes figes au moment de la generation. Admin interdit. Fonction qui ecrit en base interdite. Formulaire envoie email.
+Django :
+sitegenai validate mon_site.kivy
+sitegenai generate mon_site.kivy -o site_django --backend django --mode dev
+sitegenai dev site_django --port 8000
+-> models.py, views.py, urls.py, forms.py, admin.py, templates/, static/, texte.csv, .env
+-> Admin /admin/, Chatbot post_save, Parser lit db().langue = LANGUAGE.
+Admin mot de passe : dev = admin / codesecret en local seulement. Prod = mot de passe different par projet, dans .env, affiche une fois. Si .env contient codesecret en prod -> MOT_DE_PASSE_DEV_EN_PROD.
+
+15. ERREURS
+------------
+ORDRE_METHODE_INVALIDE | NOM_DUPLIQUE | NOM_SANS_PREFIXE | BLOC_INCONNU |
+STANDARD_INCONNU / STANDARD_DUPLIQUE | PAGE_INCONNUE_DANS_NAV | ELEMENT_INCONNU |
+POSITION_INCONNUE | STYLE_INCONNU / ANIMATION_INCONNUE / FONCTION_INCONNUE |
+RETURN_SANS_NOM / RETURN_INCONNU / RETURN_DUPLIQUE | TABLE_INCONNUE / COLONNE_INCONNUE |
+LANGUE_INCONNUE | PLACE_SANS_ARGUMENT / BOUTON_SANS_ARGUMENT | PAGE_VIDE |
+STYLE_3D_SANS_MOBILE | ANIMATION_SANS_TACTILE | ADMIN_INTERDIT_EN_STATIQUE |
+MOT_DE_PASSE_DEV_EN_PROD | CLE_STYLE_INCONNUE | CLE_STYLE_DUPLIQUEE
+Format : ERREUR [CODE] Ligne X : message en francais + correction proposee + ligne corrigee. Jamais de traceback.
+
+16. EXEMPLE COMPLET v4 — AVEC CHAINAGE style1.fond(rouge).taille(petit).transition(0.12s)
+-------------------------------------------------------------------------------------------
+style1 = { fond: bleu, texte: blanc, forme: carre_arrondie, taille: grand, hover: { fond: bleu_fonce }, mobile: { taille: petit } }
+style_carte = { fond: blanc, texte: noir, forme: carre_arrondie, ombre: douce, mobile: { taille: petit } }
+animation_shake = { nom: shake, duree: 0.5s, declencheur: hover, repetition: 1 }
+
+BaseDeDonnees:
+   Table Produit:
+      Colonne cle: texte, unique, obligatoire
+      Colonne francais: texte, obligatoire
+      Colonne anglais: texte, vide_au_debut, etat: auto
+      Colonne malgache: texte, vide_au_debut, etat: auto
+      Colonne prix: nombre, obligatoire
+      Colonne photo: image
+
+Fonction aller_offres():
+   action: aller_a_page Offres
+Fonction ajouter_panier(produit):
+   action: ajouter_panier produit
+   base: ajouter dans Table Commande, produit = produit, quantite = 1
+Fonction traduire_tout():
+   action: quand Admin enregistre Produit
+   agent: chatbot, traduire francais vers anglais, malgache, ecrire dans BaseDeDonnees
+
+Langue LANGUAGE:
+   BoutonRadio:
+      Francais:
+         Texte: "Francais"
+         return_dans: LANGUAGE
+      Anglais:
+         Texte: "English"
+         return_dans: LANGUAGE
+
+Mon_site:
+   Standard Standard1:
+      Navigation:
+         Accueil
+         Offres
+         Prix
+         Contact
+   Admin:
+      Return:
+         nom: Get1
+      Nom:
+         Texte: "Nom"
+         return_dans: Get1
+   Page Accueil:
+      Standard1:
+      Section Hero:
+         Titre Accueil_hero_titre: db("Produit.produit_1.francais").langue = LANGUAGE .place(first) .style(style1.fond(rouge).taille(petit).transition(0.12s)) .animation(animation_shake)
+         Photo Accueil_hero_photo: db("Produit.produit_1.photo") .style(style1.fond(rouge).taille(petit).transition(0.12s)) .secours("Il manque une photo", style: style_carte)
+         Texte Accueil_bouton_ajouter: "Ajouter" .style(style1.fond(rouge).taille(petit).transition(0.12s)) .animation(animation_shake) .bouton(onclick: ajouter_panier(produit_1), style: style1, animation: animation_shake)
+      Section Offres:
+         Texte Offres_offre1: db("Produit.produit_1.francais").langue = LANGUAGE .style(style_carte)
+      Section Prix:
+         Texte Prix_prix1: db("Produit.produit_1.prix") .style(style_carte)
+
+Commandes :
+sitegenai validate mon_site.kivy
+sitegenai generate mon_site.kivy -o site_statique --backend statique --mode prod
+sitegenai generate mon_site.kivy -o site_django --backend django --mode dev
+
+================================================================================
+
+================================================================================
+17. INSPIRATIONS PERSONNELLES — POUR AMELIORER LE LANGAGE, AU-DELA DE LA SPEC
+================================================================================
+Ce sont des idees pour que ton Kivy ne soit pas juste complet, mais plus simple
+a utiliser, plus rapide a ecrire, et plus difficile a rater que Lovable ou Notion.
+Tu n'es pas oblige de tout prendre. Prends ce qui te parle.
+
+17.1. Theme : un seul mot pour changer tout le site
+-----------------------------------------------------
+Aujourd'hui tu definis style1, style_carte, etc. un par un.
+Inspiration : ajoute un bloc Theme, qui definit les couleurs et les tailles une fois,
+et tous les styles heritent de lui.
+
+Theme Clair:
+   couleur_principale: bleu
+   couleur_texte: noir
+   fond: blanc
+   taille_titre: grand
+   taille_texte: moyen
+   forme: carre_arrondie
+
+Si tu changes Theme Clair en Theme Sombre, tout le site change, sans toucher a un seul style.
+Exemple :
+Mon_site:
+   Theme: Clair
+   Page Accueil:
+      ...
+
+Et pour un client, tu changes juste une ligne : Theme: Sombre. Le site entier change de couleur.
+C'est ce qui te permettra de livrer 1 site par jour : tu ne refais pas les styles, tu changes le Theme.
+
+17.2. Composant : un bloc reutilisable, comme une brique
+----------------------------------------------------------
+Aujourd'hui tu recopies le meme Hero, la meme carte produit, sur plusieurs pages.
+Inspiration : defini un Composant une fois, reutilise-le partout.
+
+Composant CarteProduit(produit):
+   Section Carte:
+      Photo Carte_photo: db("Produit.produit.photo") .style(style_carte)
+      Texte Carte_nom: db("Produit.produit.nom").langue = LANGUAGE .style(style_carte)
+      Texte Carte_prix: db("Produit.produit.prix") .style(style_carte)
+      Texte Carte_bouton: "Ajouter" .bouton(onclick: ajouter_panier(produit))
+
+Ensuite, dans une page, tu fais juste :
+Page Offres:
+   Section Liste:
+      Composant CarteProduit(produit_1)
+      Composant CarteProduit(produit_2)
+      Composant CarteProduit(produit_3)
+
+Tu ecris la carte une fois, tu l'utilises 50 fois. Si tu changes la carte, les 50 changent.
+C'est le systeme brique par brique, mais dans le langage lui-meme.
+
+17.3. Variable globale : ne jamais repeter un nombre
+-------------------------------------------------------
+Aujourd'hui tu ecris padding: 16px, transition: 0.18s, perspective: 1300px partout.
+Inspiration : des Variables globales, definies une fois en haut.
+
+Variable padding_normal: 16px
+Variable transition_rapide: 0.12s
+Variable perspective_3d: 1300px
+
+Ensuite :
+style1 = { padding: padding_normal, transition: transition_rapide, perspective: perspective_3d }
+
+Si tu veux que tout le site soit plus rapide, tu changes une ligne : transition_rapide: 0.08s.
+Tout le site devient plus rapide. Sans chercher dans 2000 lignes.
+
+17.4. Style intelligent : le style devine le mobile tout seul
+---------------------------------------------------------------
+Aujourd'hui tu dois ecrire mobile: { ... } a chaque fois pour la 3D, sinon erreur.
+Inspiration : si tu oublies mobile:, le parser le genere tout seul, avec une regle fixe :
+- taille grand -> petit sur mobile
+- perspective / rotation_3d -> aucune sur mobile
+- padding 16px -> 8px sur mobile
+
+Tu n'as plus a ecrire mobile: partout. Tu l'ecris seulement quand tu veux quelque chose de
+different de l'automatique. Moins de lignes, moins d'erreurs.
+
+17.5. Apercu instantane : voir sans generer
+--------------------------------------------
+Inspiration : une commande qui ne genere pas tout le site, mais qui montre juste
+un element, tout de suite.
+
+sitegenai apercu mon_site.kivy --element Accueil_hero_titre
+
+Ca ouvre une petite fenetre avec juste ce titre, avec son style, son animation.
+Tu changes style1.fond(rouge) en style1.fond(vert), tu refais apercu, tu vois tout de suite.
+Sans generer tout le site, sans ouvrir Django, sans attendre.
+
+C'est ce qui manque a Lovable : Lovable genere tout, lentement. Toi, tu montres un element, vite.
+
+17.6. Langue par defaut intelligente : ne jamais afficher vide
+-----------------------------------------------------------------
+Aujourd'hui, si LANGUAGE = espagnol et que la colonne espagnol est vide, on affiche francais.
+Inspiration : une chaine de secours, en ordre :
+1. Si espagnol existe, affiche espagnol.
+2. Sinon, si anglais existe, affiche anglais.
+3. Sinon, affiche francais, toujours.
+4. Et logue : "Traduction espagnol manquante pour produit_1, fallback anglais".
+
+Le visiteur ne voit jamais un trou. Et toi, tu sais exactement quelle traduction manque,
+sans ouvrir la base.
+
+17.7. Photo intelligente : le secours devient une action
+----------------------------------------------------------
+Aujourd'hui, .secours("Il manque une photo") affiche un texte.
+Inspiration : .secours() peut aussi proposer une action :
+
+.secours("Il manque une photo", action: ouvrir_admin_produit)
+
+Quand le client voit "Il manque une photo" en prod, il clique dessus, ca l'emmene
+directement dans l'admin, sur le bon produit, pour ajouter la photo.
+Le secours ne dit plus juste "il manque quelque chose", il aide a le reparer.
+
+17.8. Historique : chaque changement est garde
+--------------------------------------------------
+Inspiration : chaque fois que l'admin enregistre, ou que le chatbot traduit,
+SiteGenAI garde l'ancienne valeur, avec date, heure, qui a change.
+
+Exemple en base :
+Produit produit_1, colonne francais, avant: "Pain", apres: "Pain au chocolat", le 12/12/2026, par admin.
+
+Si le chatbot se trompe, ou si l'admin se trompe, tu peux revenir en arriere en un clic.
+Sans historique, une erreur ecrase la verite, pour toujours.
+
+17.9. Mode brouillon : tester sans casser le site en ligne
+-------------------------------------------------------------
+Inspiration : deux versions de chaque page, en meme temps :
+- Version publiee : celle que les visiteurs voient.
+- Version brouillon : celle que tu es en train de modifier.
+
+Tu modifies en brouillon, tu fais apercu, tu es content, tu cliques "Publier", ca devient la version publiee.
+Si tu te trompes, tu reviens a la version publiee, sans perdre le site.
+C'est comme Notion, mais pour un site entier.
+
+17.10. Assistant dans le langage : le Kivy qui se corrige tout seul
+----------------------------------------------------------------------
+Inspiration : quand tu fais une erreur, le parser ne dit pas juste "ERREUR",
+il propose la ligne corrigee, et tu peux accepter en tapant "oui".
+
+Exemple :
+Tu ecris : Texte A: "A" .style(style1) .place(first)
+Parser : ERREUR ORDRE_METHODE_INVALIDE. Tu as mis .place() apres .style().
+Ligne corrigee proposee : Texte A: "A" .place(first) .style(style1)
+Tu veux que je corrige ? [oui / non]
+
+Si tu dis oui, il corrige le fichier tout seul. Tu n'as pas a chercher la ligne.
+C'est ca, un langage qui aide, pas un langage qui punit.
+
+17.11. Kit de demarrage : 3 commandes pour un site qui marche
+----------------------------------------------------------------
+Inspiration : au lieu de partir d'un fichier vide, 3 kits prets :
+
+sitegenai init --kit boulangerie
+sitegenai init --kit peinture
+sitegenai init --kit boutique
+
+Chaque kit = un fichier .kivy complet, avec Theme, Composants, BaseDeDonnees, Pages,
+qui marche deja. Tu changes juste le nom, les photos, les prix, et tu generes.
+Tu ne pars plus de zero. Tu pars d'un site qui marche deja.
+
+C'est comme ca que tu pourras copier un site et modifier un peu le contenu,
+comme tu le fais deja pour tes demos, mais sans recopier a la main.
+
+17.12. Ce que je garderais, ce que je ne ferais pas
+-----------------------------------------------------
+A garder a tout prix :
+- Un seul fichier, un seul ordre, une seule syntaxe de base.
+- Le chainage style1.fond(rouge).taille(petit).transition(0.12s) — c'est la force du langage,
+  parce que c'est lisible, meme pour quelqu'un qui ne connait pas le code.
+- Le chatbot qui n'ecrase jamais le manuel.
+- Dev strict, Prod tolerant.
+
+A ne pas faire :
+- Ne pas ajouter 50 nouveaux mots-cles pour chaque petit besoin. Chaque nouveau mot-cle
+  rend le langage plus dur a apprendre. Si une idee peut s'exprimer avec un mot-cle
+  qui existe deja, utilise celui-la.
+- Ne pas laisser le parser deviner. Un parser qui devine, c'est un site qui ment.
+- Ne pas faire un langage qui genere du code que personne ne peut relire.
+  Le HTML genere doit rester propre, lisible, comme si un humain l'avait ecrit.
+
+Si tu prends une seule inspiration, prends celle-la : Composant + Theme.
+Avec Composant + Theme, tu peux faire 100 sites differents avec le meme fichier de base,
+en changeant juste le Theme et les photos. C'est ca, ta force contre Lovable.
+
+================================================================================
+
+================================================================================
+18. INVENTAIRE UI COMPLET A 100% — TOUTES LES FONCTIONNALITES UI DECRITES
+================================================================================
+Tu as raison : si c'est decrit a 100%, on ne perd rien. Voici toutes les
+fonctionnalites UI qui doivent exister dans le langage. Si une fonctionnalite
+n'est pas dans cette liste, elle n'existe pas. Si elle est dans cette liste,
+elle est decrite, meme si elle n'est pas encore codee.
+
+18.1. Navigation et structure
+------------------------------
+- Menubar / BarreDeMenu / Navigation: : barre en haut, liens, logo, burger sur mobile.
+  Navigation:
+     Logo: "Mon Entreprise" .place(gauche)
+     Lien Accueil .bouton(onclick: aller_accueil)
+     Lien Offres .bouton(onclick: aller_offres)
+     Lien Prix .bouton(onclick: aller_prix)
+     Lien Contact .bouton(onclick: aller_contact)
+  Sur mobile, Menubar devient burger. Burger ouvert = menu plein ecran.
+  Burger ferme = juste l'icone.
+  Exemple :
+  Navigation:
+     Menubar:
+        Logo: "Boulangerie"
+        Lien: "Accueil" .bouton(onclick: aller_accueil)
+        Lien: "Offres" .bouton(onclick: aller_offres)
+        Burger: oui, position: droite
+- Breadcrumb / FilDAriane: : "Accueil > Offres > Pain au chocolat". Clique sur chaque niveau pour remonter.
+- Sidebar / BarreLaterale: : menu a gauche, fixe, repliable. Utile pour Admin et Dashboard.
+- Onglets / Tabs: : bascule entre plusieurs contenus sans changer de page.
+  Onglets:
+     Onglet "Pain" .bouton(onclick: afficher_pain)
+     Onglet "Viennoiserie" .bouton(onclick: afficher_viennoiserie)
+- Pagination: : 1, 2, 3, ... Suivant, Precedent. Pour listes longues.
+- ScrollBar personnalisee : style de la barre de defilement, couleur, largeur.
+
+18.2. Texte et contenu
+------------------------
+- Titre, Titre2, Titre3, Texte, PetitTexte, Citation, Code
+- Liste, ElementListe : liste a puces, liste numerotee.
+- Tableau: : lignes, colonnes, tri par colonne, recherche dans tableau.
+  Tableau Produits:
+     Colonne: "Nom"
+     Colonne: "Prix"
+     Ligne: db("Produit.produit_1.francais").langue = LANGUAGE, db("Produit.produit_1.prix")
+- Accordéon / Accordeon: : clique pour ouvrir / fermer. Pour FAQ.
+  Accordeon:
+     Question: "Vous livrez ?" .bouton(onclick: ouvrir_reponse_1)
+     Reponse: "Oui, partout a Antananarivo."
+- Carrousel / Slider: : photos qui defilent, fleches, points, auto-defilement.
+- Galerie: : grille de photos, clique pour agrandir.
+- Lightbox: : photo en grand, fond sombre, bouton fermer, fleche suivant / precedent.
+- Timeline / Chronologie: : etapes dans le temps, verticale ou horizontale.
+- Badge / Etiquette: : "Nouveau", "Promo -20%", "Stock faible". Petit texte colle sur une carte.
+- Tooltip / InfoBulle: : petit texte qui apparait au survol.
+- Popover: : petite fenetre qui apparait au clic, avec texte + bouton.
+
+18.3. Formulaires et saisie
+----------------------------
+- Champ Texte, Champ Email, Champ MotDePasse, Champ Nombre, Champ Date, Champ Heure,
+  Champ Curseur, Champ Case, BoutonRadio, Champ Choix, Champ GrandTexte, Champ Fichier
+- Champ Recherche: : avec resultats en direct, sans recharger la page.
+- Champ Autocompletion: : propose des suggestions pendant que tu tapes.
+- Selecteur de date / Calendrier: : choisis une date dans un calendrier.
+- Selecteur de couleur / Couleur: : choisis une couleur.
+- Upload Fichier: : glisser-deposer, barre de progression, apercu avant envoi.
+- Validation de formulaire : si Champ Email vide ou faux, message rouge, pas d'envoi.
+  Champ Email:
+     Texte: "Email"
+     obligatoire: oui
+     message_erreur: "Veuillez entrer un email valide"
+- Captcha simple: : "Je ne suis pas un robot", case a cocher.
+
+18.4. Boutons et actions
+--------------------------
+- Bouton principal, Bouton secondaire, Bouton danger (rouge), Bouton fantome (transparent)
+- Bouton avec icone: : icone + texte. Ex : icone panier + "Ajouter".
+- Bouton bascule / Switch: : On / Off. Pour activer / desactiver.
+- Bouton Radio: : un seul choix parmi plusieurs. Pour Langue LANGUAGE.
+- Bouton like / coeur: : clique pour aimer, compteur +1.
+- Bouton partager: : ouvre partage Facebook, WhatsApp, copier lien.
+- Bouton copier: : clique pour copier un texte, message "Copie !".
+- Bouton telecharger: : telecharge un fichier.
+- Bouton retour en haut: : apparait quand tu scrolles, remonte en haut au clic.
+
+18.5. Indicateurs et progression
+----------------------------------
+- ProgressBar / BarreDeProgression: : barre qui se remplit, avec pourcentage.
+  ProgressBar Commande:
+     valeur: 50
+     max: 100
+     texte: "50% - En preparation"
+  Utilise pour : progression de commande, progression de chargement, progression de formulaire.
+- Spinner / Chargement: : rond qui tourne, pendant que ca charge.
+- Skeleton: : carte grise qui clignote, pendant que les donnees arrivent.
+- Etape / Stepper: : Etape 1 Choisir, Etape 2 Payer, Etape 3 Confirmer. Etape active en couleur.
+- Timeline de commande: : Commande recue -> En preparation -> En livraison -> Livree.
+- Jauge / Gauge: : cercle qui se remplit, pour note, stock, satisfaction.
+- Compteur / Counter: : nombre qui monte de 0 a 100, anime. Pour stats.
+- Etoiles / Notation: : 1 a 5 etoiles, clique pour noter, moyenne affichee.
+- Pourcentage de reduction: : "-20%" en badge rouge.
+
+18.6. Fenetres et messages
+----------------------------
+- Modale / Popup: : fenetre au centre, fond sombre derriere, bouton fermer.
+  Modale Panier:
+     Texte: "Votre panier"
+     Bouton: "Commander" .bouton(onclick: commander)
+- Toast / Notification: : petit message en bas a droite, qui disparait tout seul apres 3s.
+  Toast: "Produit ajoute au panier"
+- Alerte / Alert: : message rouge, vert, jaune, bleu. Pour erreur, succes, avertissement, info.
+  Alerte Erreur: "Email invalide"
+  Alerte Succes: "Commande confirmee"
+- Confirmation / Dialog: : "Etes-vous sur de supprimer ?" Boutons Oui / Non.
+- Banniere / Banner: : bande en haut, pour promo, cookies, info.
+- Cookie Banner: : "Ce site utilise des cookies." Boutons Accepter / Refuser.
+- Menu deroulant / Dropdown: : clique pour ouvrir une liste, clique pour choisir.
+- Menu contextuel / ClicDroit: : menu qui apparait au clic droit.
+
+18.7. Medias et visuel
+-----------------------
+- Photo, Video, Audio, Canvas
+- Photo de fond / ImageDeFond: : photo en fond de section, avec texte par-dessus.
+  Section Hero:
+     PhotoDeFond: "photo.jpg" .style(style_hero)
+     Texte: "Bienvenue" .style(style_hero_texte)
+- Video de fond: : video qui joue en fond, sans son, en boucle.
+- Carte / Card: : photo + titre + texte + prix + bouton, dans un rectangle.
+- Carte 3D: : carte qui tourne en 3D au survol, recto / verso.
+- Avatar: : photo ronde, pour profil, avis, temoignage.
+- Galerie avant / apres: : curseur pour comparer deux photos, avant / apres peinture.
+- Zoom sur photo: : survol pour zoomer, ou loupe.
+- Filtre photo: : noir et blanc, sepia, flou, luminosite, contraste. En CSS.
+- Icône / Icone: : petite image, pour panier, telephone, localisation, horloge.
+
+18.8. Commerce et client
+--------------------------
+- Panier: : liste des produits, quantite + / -, total, bouton commander.
+- Fiche produit: : photo, nom, prix, description, avis, bouton ajouter.
+- Liste de souhaits / Favoris: : coeur pour sauvegarder un produit.
+- Recherche produit: : tape un nom, filtre la liste, sans recharger.
+- Filtre: : par prix, par categorie, par disponibilite.
+- Tri: : par prix croissant, decroissant, par nom, par nouveaute.
+- Code promo: : champ pour entrer un code, applique reduction.
+- Paiement: : choix MVola, virement, espece, carte. En Django seulement, jamais en statique.
+- Suivi commande: : numero de commande, etape actuelle, date estimee.
+- Avis client: : nom, photo, etoiles, texte, date.
+- Temoignage: : citation + avatar + nom + metier.
+
+18.9. Admin et Dashboard
+--------------------------
+- Dashboard: : vue d'ensemble, chiffres, graphiques.
+- Tableau de bord chiffres: : Nombre de commandes aujourd'hui, Chiffre d'affaires, Produits en stock.
+- Graphique / Chart: : courbe, barres, camembert. Pour ventes par jour, par produit.
+  Graphique Ventes:
+     type: courbe
+     donnees: db("Commande.date").langue = LANGUAGE
+- Liste Admin: : liste des produits, avec boutons Modifier / Supprimer.
+- Formulaire Admin: : ajouter un produit, avec photo, prix, description.
+- Recherche Admin: : chercher un produit, un client, une commande.
+- Filtre Admin: : par date, par statut, par langue.
+- Pagination Admin: : 10 par page, suivant / precedent.
+- Notification Admin: : "Nouvelle commande recue", avec son, avec point rouge.
+- Historique Admin: : qui a change quoi, quand, avant / apres.
+- Mode brouillon / publie: : brouillon visible que par admin, publie visible par tous.
+- Gestion des langues Admin: : voir quelle traduction manque, cliquer pour traduire.
+- Gestion des photos Admin: : ajouter, remplacer, supprimer une photo, voir apercu.
+- Gestion des utilisateurs Admin: : liste des clients, bloquer / de bloquer.
+
+18.10. Chat et aide
+----------------------
+- Chatbot: : bulle en bas a droite, ouvre une fenetre, pose une question, reponse auto.
+  Chatbot:
+     position: bas_droite
+     texte_accueil: "Bonjour, comment puis-je vous aider ?"
+     bouton: "Discuter"
+- FAQ: : liste de questions, clique pour voir la reponse.
+- Aide / Help: : bouton "?" qui ouvre une aide.
+- Recherche dans le site: : tape un mot, trouve les pages, les produits.
+- Langue: : BoutonRadio Francais / Anglais / Malgache / Espagnol, change toute la langue du site.
+- Accessibilite: : taille du texte + / -, contraste fort, lecture vocale.
+- Mode sombre / clair: : bouton pour passer du clair au sombre, tout le site change.
+- Traduction auto: : quand admin ecrit en francais, chatbot traduit vers autres langues.
+
+18.11. Animation et 3D
+-------------------------
+- Animation sur hover, click, chargement, scroll, souris_bouge, doigt_bouge
+- Animation d'entree: : fondu, glissement, zoom, rotation, rebond.
+- Animation de sortie: : fondu sortant, glissement sortant.
+- Animation 3D: : rotation_3d, deplacement_3d, perspective, face_arriere, carte qui tourne.
+- Parallaxe: : fond qui bouge plus lentement que le texte, quand tu scrolles.
+- Scroll anime: : quand tu scrolles, les elements apparaissent un par un.
+- Marquee / Defilement: : texte ou photos qui defilent en boucle, comme un bandeau.
+- Compteur anime: : nombre qui monte, de 0 a 100.
+- Barre de progression animee: : barre qui se remplit doucement, de 0% a 100%.
+- Skeleton anime: : carte grise qui clignote, en attendant les donnees.
+
+18.12. Regle UI : tout doit etre decrit, rien ne doit etre devine
+[STRIPPED 69 bytes] : 
+- Si tu veux une Menubar, tu ecris Menubar:.
+- Si tu veux une ProgressBar, tu ecris ProgressBar:.
+- Si tu veux une Modale, tu ecris Modale:.
+- Si tu ne l'ecris pas, le site ne l'affiche pas. Le parser ne rajoute jamais une UI
+  que tu n'as pas demandee.
+- Chaque UI a son style, son animation, son bouton, son secours. Meme regle que pour Texte.
+  Exemple complet :
+  ProgressBar Commande:
+     valeur: 50
+     max: 100
+     texte: "50% - En preparation"
+     .style(style_progress) .animation(animation_fondu) .secours("Progression inconnue")
+
+================================================================================
+19. ETAT REEL — DECRIT A 100% vs FONCTIONNEL A 100%
+================================================================================
+Tu as raison : tout est decrit a 100%. Toutes les fonctionnalites UI ci-dessus
+sont decrites. Mais decrit != fonctionnel. Voici la verite, par fonctionnalite.
+
+19.1. Ce qui est DECRIT A 100%, mais PAS ENCORE FONCTIONNEL
+------------------------------------------------------------
+- Parser v5 : decrit, pas code. Il faut le code qui lit le .kivy, verifie l'ordre,
+  les noms, les styles, le chainage style1.fond(rouge).taille(petit).transition(0.12s),
+  et refuse avec le bon code d'erreur.
+- Generateur statique : decrit, pas code. Il faut le code qui transforme .kivy en
+  HTML + CSS + JS par langue, avec Menubar, ProgressBar, Modale, Toast, etc.
+- Generateur Django : decrit, pas code. Il faut le code qui transforme .kivy en
+  models.py, views.py, urls.py, forms.py, admin.py, templates, static.
+- Chatbot traduction : decrit, pas code. Il faut le code post_save, retry 3 fois,
+  fallback francais, log, respect etat: manuel.
+- Theme / Composant / Variable : decrit dans les inspirations, pas encore dans la
+  syntaxe de base. Il faut choisir de les garder, et les ajouter au parser.
+- Apercu instantane : decrit, pas code. Il faut sitegenai apercu --element ...
+- Correction auto : decrit, pas code. Il faut que le parser propose la ligne corrigee
+  et corrige si tu dis oui.
+- Kits boulangerie / peinture / boutique : decrit, pas code. Il faut 3 fichiers .kivy
+  complets qui marchent deja.
+- Historique / Brouillon / Publie : decrit, pas code. Il faut garder ancienne valeur
+  + version brouillon + version publiee.
+- Toutes les UI de la section 18 : decrites, pas codees. Menubar, ProgressBar, Modale,
+  Toast, Alerte, Chatbot, Panier, Dashboard, Graphique, etc. sont decrites, mais
+  aucun code ne les genere encore.
+
+19.2. Ce qui est DECRIT et DEJA FONCTIONNEL DANS LA TETE DU LANGAGE
+[STRIPPED 67 bytes]
+- Les regles d'or, l'ordre des methodes, les noms, les erreurs, la distinction
+  statique / Django, le chatbot qui n'ecrase jamais le manuel, le chainage de style.
+  Tu peux ecrire un .kivy en suivant la v6, et il sera correct sur le papier.
+  C'est deja enorme, parce que ca veut dire que tu ne perdras plus rien en le codant.
+
+19.3. Ce qu'il reste a ajouter, dans l'ordre, pour etre FONCTIONNEL A 100%
+[STRIPPED 83 bytes]
+1. Choisir : tu gardes Theme + Composant + Variable + Apercu + Kits + Historique + Brouillon ?
+   Si oui, on les met dans la syntaxe de base, pas juste dans les inspirations.
+2. Parser + validate : le code qui lit, verifie, refuse avec le bon code, propose la ligne corrigee.
+3. Generateur statique : Menubar, ProgressBar, Modale, Toast, Carte, Galerie, etc. en HTML + CSS + JS.
+4. Generateur Django : meme UI, mais en Django, avec Admin, Dashboard, Chatbot, Panier, Commande.
+5. Chatbot traduction : ecriture, retry, fallback, log, etat: manuel.
+6. Apercu + Kits : 3 kits complets, et apercu par element.
+7. Tests : 1 fichier valide qui doit passer, 1 fichier avec erreur qui doit echouer avec le bon code,
+   1 fichier complet qui doit generer statique + Django.
+8. Documentation des UI : pour chaque UI de la section 18, un exemple complet .kivy,
+   avec .style(), .animation(), .bouton(), .secours(). Sinon, une UI decrite mais sans exemple,
+   restera floue au moment de coder.
+
+19.4. Resume en une phrase
+---------------------------
+Tout est decrit a 100% : toutes les UI, Menubar, ProgressBar, Modale, Chatbot,
+Panier, Dashboard, sont dans la description.
+Rien n'est encore fonctionnel a 100% : il manque le moteur qui transforme la description
+en site qui marche.
+
+Quand le moteur sera code, tu auras un langage fonctionnel a 100%, parce que la description
+est deja a 100%.
+
+================================================================================
+
+================================================================================
+20. UI / UX COMPLET AU MAXIMUM — TOUT CE QUI MANQUAIT EN v6, RAJOUTE EN v7
+================================================================================
+En v6, on avait les composants. Mais une UI complete, ce n'est pas juste une liste
+de composants. C'est aussi : dans quel etat il est, comment il reagit, comment il
+se comporte sur mobile, pour un aveugle, quand il n'y a rien, quand ca plante,
+quand ca charge, quand tu as le doigt ou la souris.
+
+Cette section 20 complete la section 18. Tout ce qui est ici doit exister dans le langage.
+Si ce n'est pas decrit ici, il faut le rajouter, sinon le langage n'est pas complet.
+
+20.1. LES 7 ETATS DE CHAQUE ELEMENT — OBLIGATOIRE POUR TOUT
+[STRIPPED 67 bytes] UI a 7 etats. Pas 2. Pas 3. 7.
+Si tu ne definis qu'un etat, le site sera incomplet. Le parser doit connaitre les 7.
+
+1. Normal : l'element au repos. Ex : bouton bleu.
+2. Hover / Survol : souris dessus, sans cliquer. Ex : bouton bleu fonce, deplacement haut 2px.
+3. Focus : clavier dessus, Tab. Ex : bordure rouge, contour visible. OBLIGATOIRE pour accessibilite.
+4. Actif / Click : doigt ou souris en train de cliquer. Ex : bouton vert, deplacement bas 4px.
+5. Desactive / Disabled : on ne peut pas cliquer. Ex : bouton gris, opacite 0.5, curseur interdit.
+6. Chargement / Loading : en train de charger. Ex : bouton avec spinner, texte "Chargement...".
+7. Erreur / Succes : apres une action. Ex : champ rouge + "Email invalide", ou vert + "OK".
+
+Exemple complet, pour un bouton :
+style_bouton = {
+   fond: bleu, texte: blanc, forme: carre_arrondie, taille: moyen, transition: 0.18s,
+   hover: { fond: bleu_fonce, deplacement: haut 2px },
+   focus: { bordure: 2px rouge, contour: visible },
+   click: { fond: vert, deplacement: bas 4px },
+   desactive: { fond: gris, opacite: 0.5 },
+   chargement: { fond: bleu_clair, texte: "Chargement..." },
+   erreur: { fond: rouge, texte: blanc },
+   succes: { fond: vert, texte: blanc },
+   mobile: { taille: petit, padding: 8px }
+}
+Texte Bouton_commander: "Commander" .style(style_bouton)
+
+Regle : si tu definis un style sans hover, focus, click, desactive, le parser utilise
+les valeurs par defaut du Theme. Mais il ne doit jamais laisser un element sans focus visible.
+Sinon, un utilisateur au clavier ne sait pas ou il est. Erreur ACCESSIBILITE_SANS_FOCUS.
+
+20.2. LES 5 ETATS D'UNE PAGE — VIDE, CHARGEMENT, ERREUR, SUCCES, NORMAL
+[STRIPPED 68 bytes]
+1. Normal : il y a des donnees, on les affiche.
+2. Vide : il n'y a rien. Ex : panier vide, liste de produits vide, recherche sans resultat.
+   Il ne faut JAMAIS afficher une page blanche. Il faut afficher :
+   - Une icone ou une photo
+   - Un texte : "Votre panier est vide"
+   - Une explication : "Ajoutez un produit pour commencer"
+   - Un bouton d'action : "Voir les offres" .bouton(onclick: aller_offres)
+   Exemple :
+   Page Panier:
+      Section Vide:
+         Photo Panier_vide: "panier_vide.png" .style(style_vide)
+         Texte Panier_vide_titre: "Votre panier est vide" .style(style_titre)
+         Texte Panier_vide_texte: "Ajoutez un produit pour commencer" .style(style_texte)
+         Texte Panier_vide_bouton: "Voir les offres" .style(style_bouton) .bouton(onclick: aller_offres)
+3. Chargement : on attend les donnees. Ex : Skeleton, Spinner, ProgressBar.
+   Il faut afficher un Skeleton qui ressemble a la vraie carte, pas juste "Chargement...".
+   Skeleton Carte:
+      fond: gris_clair, forme: carre_arrondie, animation: clignote
+4. Erreur : ca a plante. Ex : photo manquante, base inaccessible, traduction echouee.
+   Il faut afficher :
+   - Un texte clair, en francais, pas un code : "Impossible de charger les produits. Reessayez."
+   - Un bouton "Reessayer" .bouton(onclick: recharger_page)
+   - Un bouton "Retour a l'accueil" .bouton(onclick: aller_accueil)
+   Jamais de page blanche, jamais de traceback, jamais de "Error 500".
+5. Succes : ca a marche. Ex : commande confirmee, message envoye, produit ajoute.
+   Il faut afficher :
+   - Une coche verte, animee
+   - Un texte : "Commande confirmee !"
+   - Un numero : "Commande N° 1234"
+   - Un bouton : "Voir ma commande" / "Retour a l'accueil"
+
+20.3. RESPONSIVE COMPLET — 5 TAILLES, PAS 2
+----------------------------------------------
+En v6, on avait mobile / tablet / desktop. C'est insuffisant. Il faut 5 tailles :
+- Tres petit : montre, telephone tres petit, largeur < 320px
+- Mobile : telephone, 320px a 767px
+- Tablet : tablette, 768px a 1023px
+- Desktop : ordinateur, 1024px a 1439px
+- Tres grand : grand ecran, TV, >= 1440px
+
+Exemple :
+style_titre = {
+   fond: blanc, texte: noir, taille: grand,
+   tres_petit: { taille: petit, padding: 4px },
+   mobile: { taille: petit, padding: 8px, perspective: aucune, rotation_3d: aucune },
+   tablet: { taille: moyen, padding: 12px },
+   desktop: { taille: grand, padding: 16px },
+   tres_grand: { taille: tres_grand, padding: 20px }
+}
+
+Regles responsive :
+- Menubar : sur desktop, liens visibles. Sur mobile, burger. Sur tres petit, logo + burger seulement.
+- Tableau : sur desktop, tableau complet. Sur mobile, tableau devient liste de cartes, une carte par ligne.
+- Galerie : sur desktop, 4 colonnes. Sur tablet, 2 colonnes. Sur mobile, 1 colonne.
+- Formulaire : sur desktop, 2 colonnes. Sur mobile, 1 colonne, champs en plein largeur.
+- Bouton : sur mobile, bouton en plein largeur, hauteur minimum 44px, pour le doigt.
+- Texte : sur mobile, taille plus petite, mais jamais en dessous de 14px, sinon illisible.
+- Photo : sur mobile, photo en plein largeur, hauteur adaptee, jamais deformee.
+- 3D : sur mobile et tres petit, perspective: aucune, rotation_3d: aucune, deplacement_3d: aucune.
+  Sur desktop et tres grand, 3D autorisee.
+
+20.4. ACCESSIBILITE COMPLETE — POUR TOUS, PAS JUSTE POUR LES VOYANTS
+[STRIPPED 72 bytes] :
+- Clavier : tout doit marcher au clavier, sans souris. Tab pour naviguer, Entree pour valider,
+  Echap pour fermer une Modale, Fleches pour naviguer dans un Carrousel.
+- Focus visible : quand tu es sur un element au clavier, il doit avoir une bordure visible,
+  un contour, une couleur differente. Jamais de focus invisible.
+- Texte alternatif : chaque Photo doit avoir un texte alternatif, pour les aveugles.
+  Photo Accueil_p: "photo.jpg" .secours("Il manque une photo") .alt("Pain au chocolat frais, dans une boulangerie")
+  Si .alt() manque, erreur ACCESSIBILITE_SANS_ALT.
+- Contraste : texte sur fond, contraste minimum 4.5:1. Texte blanc sur fond blanc = interdit.
+  Texte gris clair sur fond blanc = interdit. Le parser verifie le contraste, refuse si trop faible.
+- Taille du texte : jamais en dessous de 14px sur mobile, 16px sur desktop pour le texte principal.
+  L'utilisateur doit pouvoir agrandir le texte a 200%, sans casser le site.
+- Couleur seule ne suffit pas : une erreur ne doit pas etre signalee que par la couleur rouge.
+  Il faut aussi un texte "Erreur", une icone, un message. Un daltonien doit comprendre.
+- Lecture vocale : chaque element doit avoir un label, un role, pour les lecteurs d'ecran.
+  Bouton "Ajouter" doit dire "Ajouter le produit Pain au chocolat au panier", pas juste "Ajouter".
+- Sous-titres : chaque Video doit avoir des sous-titres, en francais, et dans les autres langues.
+  Video Accueil_v: "video.mp4" .soustitres("video_fr.vtt")
+- Mode sombre / clair : l'utilisateur choisit. Le site ne doit jamais forcer le sombre.
+- Reduction des animations : si l'utilisateur a active "Reduire les animations" dans son telephone
+  ou son ordinateur, le site doit couper les animations, les parallaxes, les marquee.
+  C'est une option systeme, le site doit la respecter. Sinon, mal de tete, vertige.
+
+20.5. MICRO-INTERACTIONS — LES PETITS DETAILS QUI FONT PRO
+[STRIPPED 71 bytes] "pro", ce n'est pas le gros design. C'est les petits details.
+- Bouton qui rebondit legerement au clic, pas juste qui change de couleur.
+- Coeur qui se remplit, avec une petite explosion de coeurs, quand tu aimes.
+- Panier qui tremble, quand tu ajoutes un produit, pour montrer que ca a marche.
+- Champ qui tremble en rouge, quand tu te trompes, pour montrer l'erreur.
+- Toast qui glisse depuis le bas, pas qui apparait d'un coup.
+- Photo qui zoome doucement au survol, pas qui saute.
+- Menu qui glisse, pas qui apparait.
+- Nombre qui monte doucement, de 0 a 100, pas qui saute a 100.
+- Barre de progression qui se remplit doucement, avec un petit brillant qui bouge.
+- Curseur qui change : main sur un bouton, interdit sur un bouton desactive, texte sur un champ.
+- Son : petit "clic" quand tu ajoutes au panier, petit "ding" quand commande confirmee.
+  Son toujours optionnel, avec bouton muet. Jamais de son force.
+
+Exemple :
+animation_coeur = { nom: coeur_explose, duree: 0.4s, declencheur: click, echelle: 1 vers 1.3 vers 1, son: coeur.mp3 }
+Texte Bouton_like: "❤" .style(style_like) .animation(animation_coeur) .bouton(onclick: aimer_produit)
+
+20.6. NAVIGATION ET PARCOURS UTILISATEUR — LE CHEMIN COMPLET
+[STRIPPED 66 bytes]
+- Parcours visiteur : Accueil -> Offres -> Fiche produit -> Panier -> Commande -> Confirmation -> Suivi.
+  Chaque etape doit avoir un bouton "Suivant" et un bouton "Retour", et un indicateur d'etape.
+- Parcours admin : Dashboard -> Liste produits -> Modifier produit -> Enregistrer -> Voir site.
+  Chaque etape doit avoir un bouton "Enregistrer" et un bouton "Annuler", et un message "Enregistre !".
+- Parcours erreur : si tu te trompes, tu dois pouvoir revenir en arriere, sans perdre ce que tu as ecrit.
+  Formulaire qui garde les valeurs quand tu te trompes, ne vide jamais le formulaire.
+- Parcours recherche : tape un mot -> vois les resultats -> clique sur un resultat -> arrives sur la bonne page.
+  Si aucun resultat, affiche "Aucun resultat pour 'pain'", + suggestions "Essayez 'baguette', 'croissant'".
+- Parcours langue : clique sur BoutonRadio Anglais -> tout le site passe en anglais, sans recharger,
+  sans perdre la page ou tu es. Si tu es sur Offres en francais, tu restes sur Offres en anglais.
+
+20.7. PERFORMANCE UX — VITE, MEME SUR PETITE CONNEXION
+[STRIPPED 64 bytes]
+- Photo : charge d'abord une petite photo floue, puis la grande photo nette, quand elle arrive.
+  L'utilisateur voit quelque chose tout de suite, pas un trou blanc.
+- Lazy loading : les photos en bas de page ne chargent que quand tu scrolles vers elles.
+  La page d'accueil charge vite, meme avec 100 photos.
+- Police : charge d'abord la police systeme, puis la belle police, sans faire sauter le texte.
+- Cache : les photos, les styles, les scripts, sont gardes en cache, pour ne pas recharger a chaque visite.
+- Hors-ligne : si la connexion coupe, affiche "Vous etes hors-ligne, vos donnees seront enregistrees
+  quand la connexion reviendra", pas une page blanche.
+- Temps : chaque page doit s'afficher en moins de 2 secondes sur mobile, meme sur petite connexion.
+  Si une photo est trop lourde, le parser avertit : "Photo trop lourde, 5 Mo, reduisez a moins de 500 Ko".
+
+20.8. SECURITE UX — L'UTILISATEUR NE DOIT JAMAIS AVOIR PEUR
+[STRIPPED 70 bytes]
+- Mot de passe : champ avec oeil pour voir / cacher, indicateur de force "Faible / Moyen / Fort".
+- Paiement : jamais de numero de carte en clair, jamais enregistre sans demander, message
+  "Paiement securise, vos donnees ne sont pas enregistrees".
+- Donnees : message "Vos donnees ne sont jamais vendues", bouton "Supprimer mes donnees".
+- Confirmation : avant de supprimer un produit, une commande, un compte, toujours demander
+  "Etes-vous sur ?" avec Oui / Non. Jamais de suppression en un clic sans confirmation.
+- Session : si l'admin reste inactif 30 minutes, deconnecte, avec message "Session expiree, reconnectez-vous".
+
+20.9. NOUVELLES UI QUI MANQUAIENT EN v6 — RAJOUTEES EN v7
+[STRIPPED 67 bytes]
+- FilDAriane complet : Accueil > Offres > Pain, avec liens cliquables.
+- Stepper complet : Etape 1, 2, 3, avec barre de progression, etat actif / termine / a venir.
+- Skeleton complet : pour carte, pour tableau, pour texte, pour photo.
+- Empty State complet : pour panier vide, recherche vide, liste vide, avec icone, texte, bouton.
+- Error State complet : pour photo manquante, base inaccessible, traduction echouee, avec texte clair, bouton reessayer.
+- Success State complet : pour commande confirmee, message envoye, avec coche animee, numero, bouton.
+- SearchBar avec suggestions : tape, vois les suggestions, clique, arrives sur la page.
+- FilterBar : filtres par prix, categorie, disponibilite, avec bouton "Effacer les filtres".
+- SortBar : tri par prix, nom, nouveaute, avec fleche montante / descendante.
+- CartDrawer : panier qui glisse depuis la droite, sans quitter la page, avec total, bouton commander.
+- Compare : compare 2 ou 3 produits, cote a cote, avec tableau de differences.
+- WishlistDrawer : favoris qui glissent depuis la droite.
+- ChatDrawer : chatbot qui glisse depuis la droite, avec historique, avec bouton fermer.
+- CookieBanner complet : Accepter tout, Refuser tout, Personnaliser, avec details par type de cookie.
+- LanguageSwitcher complet : drapeau + nom, avec BoutonRadio, qui change toute la langue sans recharger.
+- ThemeSwitcher : bouton clair / sombre, qui change tout le site, avec transition douce.
+- AccessibilityMenu : bouton "Accessibilite", avec taille du texte + / -, contraste fort, reduire animations.
+- PrintButton : bouton "Imprimer", qui imprime la page proprement, sans Menubar, sans boutons.
+- ShareMenu : partage Facebook, WhatsApp, Email, Copier lien, avec message "Lien copie !".
+- Rating complet : etoiles, avec moyenne, avec nombre d'avis, avec bouton "Laisser un avis".
+- ReviewForm : formulaire pour laisser un avis, avec etoiles, texte, photo, bouton envoyer.
+- FAQ Accordeon complet : questions, reponses, recherche dans FAQ, avec animation d'ouverture.
+- Timeline Commande complete : Commande recue, En preparation, En livraison, Livree, avec date, heure, icone.
+- NotificationCenter : cloche en haut, avec nombre de notifications, liste, bouton "Tout marquer comme lu".
+- UserMenu : avatar, nom, menu Mon compte, Mes commandes, Mes favoris, Deconnexion.
+- AdminSidebar : menu a gauche pour admin, avec Dashboard, Produits, Commandes, Clients, Langues, Photos, Parametres.
+- AdminStats : chiffres en haut du Dashboard, avec fleche montante / descendante, avec pourcentage.
+- AdminChart : graphique courbe, barres, camembert, avec legende, avec filtre par date.
+- AdminTable : tableau avec tri, recherche, filtre, pagination, avec boutons Modifier / Supprimer.
+- AdminForm : formulaire pour ajouter / modifier, avec photo, apercu, validation, message d'erreur.
+- AdminToast : notification en bas a droite pour admin, "Produit enregistre !", "Traduction terminee !".
+
+20.10. REGLES D'OR UX — A RESPECTER POUR CHAQUE UI
+---------------------------------------------------
+R-UX1. Un clic = une action. Jamais de double-clic obligatoire, jamais de survol obligatoire sur mobile.
+R-UX2. Tout bouton doit faire au moins 44px de haut sur mobile, pour le doigt.
+R-UX3. Tout texte doit etre lisible, contraste 4.5:1 minimum, taille 14px minimum sur mobile.
+R-UX4. Toute action doit avoir un retour : bouton qui change, Toast qui apparait, message qui s'affiche.
+  Si l'utilisateur clique et qu'il ne se passe rien, il va cliquer 10 fois, et il va se tromper.
+R-UX5. Toute erreur doit dire quoi faire : pas juste "Erreur", mais "Email invalide, veuillez entrer un email comme nom@exemple.com".
+R-UX6. Toute page vide doit proposer une action : pas juste "Rien ici", mais "Rien ici, voir les offres".
+R-UX7. Toute attente doit montrer une progression : Skeleton, Spinner, ProgressBar, pas un ecran blanc.
+R-UX8. Tout doit marcher au clavier, a la souris, et au doigt. Jamais juste a la souris.
+R-UX9. Tout doit marcher en clair et en sombre, en francais et dans les autres langues, sur mobile et sur desktop.
+R-UX10. Jamais de page blanche, jamais de traceback, jamais de son force, jamais de suppression sans confirmation.
+
+20.11. EXEMPLE COMPLET v7 — UNE PAGE AVEC TOUS LES ETATS, TOUTE L'UX
+[STRIPPED 76 bytes] = { fond: bleu, texte: blanc, taille: moyen, transition: 0.18s, hover: { fond: bleu_fonce }, focus: { bordure: 2px rouge }, click: { fond: vert }, desactive: { fond: gris, opacite: 0.5 } }
+style_carte = { fond: blanc, texte: noir, forme: carre_arrondie, ombre: douce }
+animation_fondu = { nom: fondu, duree: 1s, declencheur: chargement, opacite: 0 vers 1 }
+
+BaseDeDonnees:
+   Table Produit:
+      Colonne cle: texte, unique, obligatoire
+      Colonne francais: texte, obligatoire
+      Colonne anglais: texte, vide_au_debut, etat: auto
+      Colonne prix: nombre, obligatoire
+      Colonne photo: image
+
+Fonction aller_offres():
+   action: aller_a_page Offres
+Fonction ajouter_panier(produit):
+   action: ajouter_panier produit
+   base: ajouter dans Table Commande, produit = produit, quantite = 1
+
+Langue LANGUAGE:
+   BoutonRadio:
+      Francais:
+         Texte: "Francais"
+         return_dans: LANGUAGE
+      Anglais:
+         Texte: "English"
+         return_dans: LANGUAGE
+
+Mon_site:
+   Standard Standard1:
+      Navigation:
+         Menubar:
+            Logo: "Boulangerie"
+            Lien: "Accueil" .bouton(onclick: aller_accueil)
+            Lien: "Offres" .bouton(onclick: aller_offres)
+            Burger: oui, position: droite
+   Page Accueil:
+      Standard1:
+      Section Hero:
+         Titre Accueil_hero_titre: db("Produit.produit_1.francais").langue = LANGUAGE .place(first) .style(style_bouton.fond(rouge).taille(petit).transition(0.12s)) .animation(animation_fondu)
+         Photo Accueil_hero_photo: db("Produit.produit_1.photo") .style(style_carte) .secours("Il manque une photo", style: style_carte) .alt("Pain au chocolat frais")
+         ProgressBar Accueil_progress: valeur: 50, max: 100, texte: "50% - En preparation" .style(style_carte)
+         Texte Accueil_bouton_ajouter: "Ajouter" .style(style_bouton) .animation(animation_fondu) .bouton(onclick: ajouter_panier(produit_1), style: style_bouton, animation: animation_fondu)
+      Section VideExemple:
+         Texte Panier_vide_titre: "Votre panier est vide" .style(style_carte)
+         Texte Panier_vide_bouton: "Voir les offres" .style(style_bouton) .bouton(onclick: aller_offres)
+
+Commandes :
+sitegenai validate mon_site.kivy
+sitegenai generate mon_site.kivy -o site_statique --backend statique --mode prod
+sitegenai generate mon_site.kivy -o site_django --backend django --mode dev
+
+================================================================================
+21. ETAT REEL v7 — DECRIT AU MAXIMUM vs FONCTIONNEL
+================================================================================
+En v7, la description est au maximum : tous les composants, tous les etats,
+tous les ecrans, tous les parcours, toute l'accessibilite, toute la responsive,
+toutes les micro-interactions, sont decrits.
+Ce qui reste a coder, dans l'ordre, n'a pas change, mais il est plus clair :
+1. Choisir Theme + Composant + Variable + Apercu + Kits + Historique + Brouillon.
+2. Parser qui verifie les 7 etats, les 5 tailles, les 5 etats de page, l'accessibilite.
+3. Generateur statique avec toutes les UI de la section 18 + 20.
+4. Generateur Django avec Admin, Dashboard, Chatbot, Panier, Commande, Historique.
+5. Chatbot traduction, retry, fallback, log.
+6. Apercu + Kits.
+7. Tests : valide, erreur, complet, vide, chargement, erreur, succes, mobile, clavier, contraste.
+
+Quand le moteur sera code, le langage sera fonctionnel au maximum, parce que
+la description est deja au maximum.
+
+================================================================================
+FIN — v7. Inclus chainage style1.fond(rouge).taille(petit).transition(0.12s).
+================================================================================

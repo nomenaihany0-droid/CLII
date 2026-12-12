@@ -1,0 +1,646 @@
+================================================================================
+AUDIT COMPLET - SiteGenAI (package Python CLI de génération de sites web)
+================================================================================
+Date de l'audit      : 12 décembre 2026
+Source analysée      : metaAI4.txt (extraction "Repository Text Extractor v2.3.1", 5,8 Mo)
+Version auditée      : SiteGenAI 1.0.0 (dossier SiteGenAI/ du projet ai-prosite-studio)
+Objectif du projet   : package Python CLI capable de créer un site web complet
+                       de A à Z, avec des fonctionnalités modernes, très facilement.
+
+--------------------------------------------------------------------------------
+TABLE DES MATIÈRES
+--------------------------------------------------------------------------------
+ 1. Résumé exécutif
+ 2. Périmètre, méthode et limites
+ 3. Cartographie du dépôt
+ 4. Ce qui fonctionne (points forts vérifiés)
+ 5. Constats de sécurité
+ 6. Constats de fiabilité (bugs reproduits)
+ 7. Constats d'architecture et de maintenabilité
+ 8. Constats d'expérience développeur (CLI, packaging)
+ 9. Qualité des sites générés (web moderne)
+10. Tests
+11. Écart avec le cahier des charges d'origine
+12. Fonctionnalités modernes manquantes
+13. Architecture cible recommandée
+14. Feuille de route priorisée
+15. Annexe A : commandes de reproduction
+16. Annexe B : métriques
+17. Annexe C : ce qui n'a PAS été vérifié
+
+Légende des sévérités : CRITIQUE > ÉLEVÉ > MOYEN > FAIBLE
+Légende des preuves   : [REPRODUIT] = exécuté et observé
+                        [CODE]      = lu dans le code, non exécuté
+                        [DÉDUIT]    = conclusion logique, non testée en réel
+
+================================================================================
+1. RÉSUMÉ EXÉCUTIF
+================================================================================
+
+SiteGenAI est un générateur ambitieux : à partir d'un fichier de description
+(.kivy, texte ou JSON), il produit un projet Django ou Flask complet avec site
+public, dashboard d'administration façon Notion, SEO/AEO, chatbot IA, i18n par
+CSV, formules monétaires en Decimal et déploiement Vercel.
+
+Le noyau "générateur" (parseurs, formules, SEO, i18n) est solide et fonctionne :
+init -> validate -> generate s'exécute en 0,1 s.
+
+En revanche, le produit GÉNÉRÉ n'est pas prêt pour la production :
+
+  - Le premier visiteur peut devenir super-administrateur (bootstrap anonyme).
+  - Sur Vercel (cible par défaut du déploiement), toutes les données sont dans
+    un SQLite en /tmp, donc perdues régulièrement.
+  - La protection anti brute-force est contournable.
+  - Aucun en-tête de sécurité HTTP.
+  - Le Flask généré démarre en debug=True sur 0.0.0.0.
+
+Côté architecture, plus de la moitié du code du package est du code applicatif
+écrit dans des chaînes Python, dupliqué entre Flask et Django, ce qui rend
+la maintenance et les tests très difficiles.
+
+VERDICT
+  - Comme générateur de prototypes / démos      : BON
+  - Comme outil pour livrer des sites clients   : NON PRÊT (corriger les
+    points P0 de la section 14 d'abord)
+  - Comme base d'un package CLI "simple"        : à recentrer (voir section 13)
+
+Notes indicatives (jugement de l'auditeur, pas une mesure normalisée) :
+  Fonctionnalités / ambition ........ 8/10
+  Qualité du noyau générateur ....... 7/10
+  Sécurité du produit généré ........ 3/10
+  Fiabilité en production ........... 3/10
+  Maintenabilité .................... 4/10
+  Simplicité d'usage (CLI) .......... 6/10
+  Respect du cahier des charges ..... 4/10
+
+================================================================================
+2. PÉRIMÈTRE, MÉTHODE ET LIMITES
+================================================================================
+
+Le fichier fourni contient plusieurs extractions de dépôts imbriquées les unes
+dans les autres. Elles ont été parsées avec un script Python (comptage de
+profondeur des délimiteurs ### Content Start / End ###), puis les fichiers ont
+été reconstruits sur disque.
+
+Actions réalisées :
+  - Reconstruction des 3 générations du dépôt (voir section 3).
+  - Exécution des 37 tests unitaires (unittest).
+  - Exécution du CLI : init, validate, generate (Django et Flask), zip.
+  - Démarrage du site Flask généré et requêtes sur ses routes.
+  - Tests d'attaque/robustesse avec le client de test Flask.
+  - Lecture du code : cli, generator, deployer, security, chatbot, formules,
+    preview_server, templates générés (Flask et Django).
+  - Lecture du cahier des charges d'origine (Besoin-Exact...).
+  - Vérification externe du nom de modèle "gemini-4-hydrogen".
+
+Les limites sont détaillées en annexe C.
+
+================================================================================
+3. CARTOGRAPHIE DU DÉPÔT
+================================================================================
+
+Le fichier contient trois états successifs du projet :
+
+  Génération 1 : webbuilder-pro/
+     Stack TypeScript + React + Express + SQLite, plus un dossier
+     python_generator/ (FastAPI-like) ; 57 fichiers. Le projet le plus ancien.
+
+  Génération 2 : sitegenai/
+     Package Python CLI SiteGenAI v1 (56 fichiers). Chatbot et monitoring
+     plus courts, pas de security.py ni preview_server.py.
+
+  Génération 3 : ai-prosite-studio/   (la plus récente, auditée ici)
+     SiteGenAI complet + shell React/Vite d'AI Studio (src/App.tsx) qui
+     présente les presets. 75 fichiers.
+
+Constat : 85 % du poids de la génération 3 provient de copies imbriquées des
+extractions précédentes (public/assets/aistudio/metaAI3_*.txt, 2,4 Mo, et
+.aistudio/artifacts/.../step_1_media_0.txt). Elles ne servent pas au produit.
+
+Recommandation : ne garder que SiteGenAI/ dans le dépôt du package, archiver les
+générations 1 et 2, et ajouter .aistudio/ et public/assets/aistudio/ au
+.gitignore.
+
+Structure du package audité (SiteGenAI/sitegenai/) :
+  cli.py (453 l.)           deployer.py (131)        generator.py (288)
+  chatbot.py (356)          i18n.py (441)            formules.py (202)
+  models.py (298)           monitoring.py (581)      preview_server.py (619)
+  security.py (205)         seo_aeo.py (591)         styles.py (356)
+  parsers/ : kivy.py (589), texte.py (173), json_parser.py (58), __init__ (243)
+  templates/ : django_app.py (2496), flask_app.py (1887), dashboard_js.py (1992),
+               site_html.py (911), django_html.py (862), dashboard_html.py (797),
+               site_js.py (422)
+
+================================================================================
+4. CE QUI FONCTIONNE (POINTS FORTS VÉRIFIÉS)
+================================================================================
+
+  [REPRODUIT] Pipeline CLI : init, validate, generate (Django + Flask) et --zip
+              fonctionnent en 0,1 s. Sortie Django : 39 fichiers (600 Ko).
+  [REPRODUIT] Le site Flask généré démarre ; accueil, tarifs, contact,
+              dashboard, sitemap.xml, robots.txt, llms.txt répondent en 200.
+  [REPRODUIT] JSON-LD valide : LocalBusiness, WebSite, WebPage, Product (x6),
+              FAQPage.
+  [REPRODUIT] Moteur de formules : analyse AST avec liste blanche d'opérateurs,
+              Decimal, exposant limité à 10. Les entrées 9**9**9, 9**99999999 et
+              (1+1)**(10**6) sont rejetées instantanément.
+  [REPRODUIT] Le parseur détecte une indentation invalide avec le code
+              INDENTATION_INVALIDE et le numéro de ligne (comme exigé par le
+              test d'acceptation T3 du cahier des charges).
+  [CODE]      Cryptographie correcte : scrypt avec sel aléatoire, comparaison en
+              temps constant (hmac.compare_digest), TOTP RFC 6238, révocation de
+              session par token_version.
+  [CODE]      Jeton de session gardé en mémoire JavaScript (pas localStorage).
+  [CODE]      Sanitisation d'URL (schémas http/https/mailto/tel uniquement),
+              échappement HTML côté dashboard, honeypot anti-bots.
+  [CODE]      Suite de tests d'intégrité intéressante : pas de doublons de
+              définitions, compilation des fichiers générés, cohérence HTML/JS.
+  [CODE]      Documentation riche : README, TUTORIAL.md (26 Ko), docs.md (30 Ko).
+  [CODE]      Score SEO/AEO intégré (seo-audit), génération de llms.txt, hreflang.
+
+================================================================================
+5. CONSTATS DE SÉCURITÉ
+================================================================================
+
+--- S1 - CRITIQUE - Prise de contrôle de l'administration [REPRODUIT] ---
+Constat : POST /api/auth/bootstrap n'exige aucune authentification tant qu'aucun
+administrateur n'existe. Test : requête anonyme -> HTTP 201, rôle super_admin,
+et le jeton obtenu est accepté par /api/dashboard/settings (HTTP 200).
+Aggravant [DÉDUIT] : sur Vercel la base est dans /tmp et repart de zéro à
+chaque cold start ; l'endpoint redevient alors ouvert tant que la variable
+DASHBOARD_ADMIN_PASSCODE n'est pas définie.
+Impact : un inconnu prend le contrôle du site (contenu, leads, clés API
+enregistrées dans les paramètres).
+Correctif :
+  - Ne jamais exposer le bootstrap par HTTP. Créer l'admin via la CLI
+    ("sitegenai create-admin") ou via un secret à usage unique généré à la
+    création du projet et affiché une seule fois.
+  - Refuser de démarrer en production si aucun secret/admin n'est configuré.
+
+--- S2 - ÉLEVÉ - Données éphémères sur Vercel [CODE] ---
+Constat : app.py (Flask) place la base dans /tmp/sitegenai_runtime.db quand
+VERCEL est défini. Le système de fichiers des fonctions serverless est
+éphémère et non partagé entre instances. Perdus : éditions du dashboard,
+devis, messages de contact, comptes admin, versions, corbeille, sauvegardes.
+Le Flask généré ignore aussi DATABASE_URL (0 occurrence dans app.py), alors que
+.env.example et le README recommandent PostgreSQL.
+Impact : perte de données silencieuse pour un client en production ; promesse
+documentaire fausse pour le backend Flask.
+Correctif : fournir un vrai adaptateur de stockage persistant (Postgres via
+DATABASE_URL, Turso/libSQL, ou stockage objet), ou déployer par défaut sur une
+plateforme avec volume persistant ; refuser --deploy vers Vercel sans base
+externe configurée.
+
+--- S3 - ÉLEVÉ - Débogueur Werkzeug exposé [CODE] ---
+Constat : fin de app.py : app.run(host="0.0.0.0", debug=True). La commande
+"sitegenai dev" exécute ce fichier : le débogueur interactif écoute sur toutes
+les interfaces du réseau local.
+Correctif : host 127.0.0.1 par défaut, debug piloté par une variable
+d'environnement (désactivé par défaut).
+
+--- S4 - ÉLEVÉ - Anti brute-force contournable [REPRODUIT] ---
+Constat :
+  - Limitation par IP basée sur l'en-tête X-Forwarded-For fourni par le client :
+    15 tentatives fausses avec une IP forgée différente à chaque essai ->
+    15 réponses 401, jamais de 429. Avec une IP fixe, le blocage arrive à 8.
+  - Pas de verrouillage par compte.
+  - Le compteur est stocké dans la base éphémère (S2).
+  - Mot de passe minimum : 6 caractères.
+  - Le code d'administration en variable d'environnement est comparé avec ==
+    (non constant) et donne un accès super_admin (uid 0) sans 2FA.
+  - Pas de protection contre le rejeu d'un code TOTP.
+Correctif : n'utiliser X-Forwarded-For que derrière un proxy de confiance
+déclaré ; limitation par compte et par IP ; minimum 12 caractères ; compare_digest
+pour le code d'environnement ; mémoriser le dernier pas TOTP consommé.
+
+--- S5 - ÉLEVÉ - Aucun en-tête de sécurité HTTP [REPRODUIT / CODE] ---
+Flask : aucun des en-têtes Content-Security-Policy, Strict-Transport-Security,
+X-Frame-Options, X-Content-Type-Options, Referrer-Policy (test sur "/").
+Django : pas de réglage SESSION_COOKIE_SECURE, CSRF_COOKIE_SECURE, HSTS ;
+ALLOWED_HOSTS vaut "*" par défaut ; SECRET_KEY retombe sur une valeur aléatoire
+par processus si aucune variable n'est définie (sessions incohérentes entre
+instances) ; presque tous les endpoints API sont en @csrf_exempt (atténué pour
+l'admin par le jeton Bearer, pas pour les endpoints publics).
+Correctif : middleware d'en-têtes avec CSP stricte, HSTS, nosniff, frame-ancestors ;
+réglages de production Django ; ALLOWED_HOSTS issu de la configuration du site.
+
+--- S6 - MOYEN - Endpoints publics sans limite [REPRODUIT] ---
+  - /api/track : 500 insertions acceptées d'affilée (HTTP 201, aucun 429).
+  - /api/contact : message de 3 Mo accepté (HTTP 201).
+  - /api/chat : question et historique sans limite de taille ni de débit
+    (risque de facture LLM : "denial of wallet").
+  - Pas de MAX_CONTENT_LENGTH, pas de CAPTCHA (honeypot seulement).
+Correctif : limites de taille, quotas par IP et par session, plafond de
+longueur d'historique, CAPTCHA optionnel (Turnstile/hCaptcha).
+
+--- S7 - MOYEN - Tailwind "Play CDN" en production [REPRODUIT] ---
+Le site charge <script src="https://cdn.tailwindcss.com">. C'est le script de
+développement de Tailwind, qui compile le CSS dans le navigateur ; il est
+chargé sans SRI et sans CSP. Risque de chaîne d'approvisionnement, lenteur,
+flash de contenu non stylé. Contraire au cahier des charges (voir section 11).
+Correctif : CSS compilé à la génération (voir section 13).
+
+--- S8 - MOYEN - Intégration LLM [CODE] ---
+  - La clé Gemini est passée dans l'URL (?key=...) : elle finit dans les logs.
+    Utiliser un en-tête.
+  - Les corps d'erreur bruts des fournisseurs sont renvoyés au client.
+  - Aucune défense contre l'injection de prompt (la base de connaissance et
+    les questions visiteurs sont concaténées au contexte).
+  - L'assistant propriétaire peut envoyer des leads/analytics (données
+    personnelles) à un LLM tiers : à encadrer côté RGPD.
+  - chatbot._resolve_api_key renvoie la première clé trouvée parmi Gemini,
+    OpenAI, Anthropic quel que soit le fournisseur choisi : faille latente
+    d'envoi d'une clé au mauvais fournisseur (app.py passe aujourd'hui une clé
+    explicite, donc non exploitée dans le flux actuel).
+  - Identifiants de modèle codés en dur (gemini-4-hydrogen, gpt-4o-mini,
+    claude-3-5-sonnet-latest). "gemini-4-hydrogen" est un vrai modèle (lancé
+    en novembre 2026) ; le risque est le vieillissement, notamment pour les
+    deux autres identifiants qui sont d'anciennes générations. À externaliser.
+
+--- S9 - FAIBLE - Dette de compatibilité dans les jetons [CODE] ---
+verify_session_token accepte trois formats de jeton (3, 6 et 7 champs), dont un
+ancien format qui retourne directement un rôle "owner". Pour une version 1.0
+c'est du code mort qui élargit la surface d'attaque. Supprimer.
+
+--- S10 - FAIBLE - Jeton Vercel en argument [CODE] ---
+"sitegenai deploy --token XXX" expose le jeton dans l'historique du shell et la
+liste des processus (la CLI Vercel reçoit aussi --token en argument). Lire
+VERCEL_TOKEN depuis l'environnement uniquement.
+
+--- S11 - À VÉRIFIER - preview_server.py [CODE] ---
+Ce module réimplémente un mini-Flask et un mini-Jinja en bibliothèque standard
+et utilise eval() (lignes ~150-173) ainsi que exec() sur le template de l'app.
+Je n'ai pas vérifié si des données modifiables par un utilisateur atteignent
+ces eval. Même sans exploitation, c'est un risque et du poids mort puisque
+Flask et Jinja2 sont déjà des dépendances. Voir A3.
+
+================================================================================
+6. CONSTATS DE FIABILITÉ (BUGS REPRODUITS)
+================================================================================
+
+B1 - MOYEN - Traceback brut sur fichier inexistant [REPRODUIT]
+  "sitegenai generate nexiste.kivy" affiche une trace Python (FileNotFoundError)
+  alors que "validate" renvoie une erreur JSON propre. La lecture du fichier
+  dans generer_depuis_fichier n'est pas protégée.
+
+B2 - MOYEN - Soft-404 [REPRODUIT]
+  Une URL inconnue (/page-inexistante) renvoie HTTP 200 avec le contenu de
+  l'accueil : contenu dupliqué pour les moteurs de recherche, aucune vraie
+  page 404.
+
+B3 - MOYEN - Régénération destructive [REPRODUIT]
+  Relancer generate dans un dossier existant réécrit les fichiers générés sans
+  avertissement ni diff. Une modification manuelle ajoutée à static/js/site.js a
+  été perdue. Il n'existe pas de séparation entre fichiers générés et fichiers
+  du client, ni de manifeste de hash.
+
+B4 - MOYEN - Déploiement REST Vercel incomplet [CODE]
+  _collect_project_files lit chaque fichier en texte UTF-8 et ignore
+  silencieusement ceux qui échouent (images, polices, favicon). Le site déployé
+  perd ses ressources binaires sans aucun message.
+
+B5 - MOYEN - Pas de téléversement de médias [CODE]
+  Aucun code d'upload dans le Flask généré ni dans dashboard.js. Le client ne
+  peut référencer que des URL externes (le test T9 du cahier des charges
+  n'est pas satisfait). Sur Vercel il n'existerait de toute façon aucun stockage
+  persistant pour les fichiers.
+
+B6 - FAIBLE - "dev" lie Django sur 0.0.0.0 [CODE]
+  cli._cmd_dev lance runserver sur 0.0.0.0 ; l'aide dit "serveur Flask local"
+  alors que Django est aussi géré.
+
+B7 - FAIBLE - Schéma de base sans migrations [CODE]
+  Le Flask généré fait évoluer son schéma via _ensure_column ad hoc, sans
+  versionnement. Fragile dès la première mise à jour d'un site déjà livré.
+
+B8 - FAIBLE - Versions de Python [CODE]
+  pyproject : >=3.10 ; cahier des charges : 3.11+ ; testé ici sur 3.12
+  uniquement.
+
+================================================================================
+7. CONSTATS D'ARCHITECTURE ET DE MAINTENABILITÉ
+================================================================================
+
+A1 - ÉLEVÉ - Le code applicatif est écrit dans des chaînes Python
+  Environ 8 500 des 16 100 lignes du package (soit ~53 %) sont des gabarits
+  contenant du Python, du HTML et du JavaScript sous forme de constantes :
+  django_app.py (2 496 lignes), dashboard_js.py (1 992), flask_app.py (1 887),
+  site_html.py (911), django_html.py (862), dashboard_html.py (797).
+  Conséquences : pas de linter, pas de vérification de types, pas de tests
+  unitaires directs, diffs illisibles, échappements fragiles.
+  Recommandation : de vrais fichiers .py/.html/.js/.css dans le package
+  (package data via importlib.resources) et des gabarits Jinja2.
+
+A2 - ÉLEVÉ - Deux implémentations du même backend
+  Flask (app.py, 1 885 lignes) et Django (views.py, 1 658 lignes + 2 496 lignes
+  de gabarit) réalisent les mêmes ~50 endpoints. Toute correction doit être
+  faite deux fois ; les correctifs de la section 5 doivent donc être doublés.
+  Recommandation : choisir un seul backend.
+
+A3 - MOYEN - Troisième implémentation : preview_server.py
+  619 lignes qui reconstituent Flask + Jinja pour exécuter l'app sans Flask.
+  Comme le package déclare Flask et Django comme dépendances, c'est du poids
+  mort. À supprimer ou à remplacer par un serveur statique pour la prévisualisation.
+
+A4 - MOYEN - Dépendances disproportionnées
+  pip install SiteGenAI installe Django, Flask, Werkzeug, whitenoise et
+  python-dotenv alors que le générateur lui-même ne les importe pas : il a
+  fonctionné ici sans Django installé. Ces paquets devraient être des extras
+  optionnels ou rester dans le requirements.txt du projet généré uniquement.
+
+A5 - MOYEN - Format de description propriétaire
+  Le DSL ".kivy" repose sur un parseur d'indentation maison (589 lignes). Le nom
+  prête à confusion avec le framework Kivy, et l'extracteur de votre fichier l'a
+  même classé "binaire". Pas de schéma, pas de complétion dans l'éditeur.
+  Recommandation : schéma Pydantic + YAML/TOML/JSON ; garder .kivy comme importeur
+  historique, avec une extension dédiée (.site, .sgai).
+
+A6 - FAIBLE - Dépôt pollué
+  Le dépôt mélange le package, un shell React/Vite (package.json, vite.config,
+  tsconfig, express, @google/genai) et des extractions imbriquées de 2,4 Mo.
+  Le package Python n'a pas besoin de Node.
+
+================================================================================
+8. CONSTATS D'EXPÉRIENCE DÉVELOPPEUR (CLI, PACKAGING)
+================================================================================
+
+Pour un outil dont la promesse est "très facilement" :
+
+D1 - Un seul modèle de départ (init) : pas de catalogue de modèles par métier
+     (restaurant, boulangerie, portfolio, SaaS, boutique).
+D2 - Pas de commande "add" (page, section, produit, langue) : tout passe par
+     l'édition manuelle du fichier source.
+D3 - Pas de "build" ni de serveur de développement avec rechargement à chaud.
+D4 - Pas de "doctor" (vérification de l'environnement, des tokens, de la config).
+D5 - Pas de --dry-run, --json, --quiet/--verbose ; erreurs en JSON sur stderr
+     pour certaines commandes et en texte pour d'autres.
+D6 - Pas de fichier de configuration de projet (sitegenai.toml), pas de
+     régénération incrémentale (voir B3), pas de système de plugins ni de thèmes.
+D7 - Packaging : pas de fichier LICENSE alors que la licence MIT est déclarée ;
+     pas de classifiers, d'URLs de projet ni de CHANGELOG ; version dupliquée
+     dans pyproject.toml et __init__.py ; pas de py.typed ; pas de CI.
+D8 - tests/ n'a pas de __init__.py : "python -m unittest discover" échoue
+     (pytest fonctionne).
+D9 - Points positifs : sous-commandes claires, messages en français, export
+     JSON/texte/kivy, extraction CSV de traductions, audit SEO intégré.
+
+================================================================================
+9. QUALITÉ DES SITES GÉNÉRÉS (WEB MODERNE)
+================================================================================
+
+Contrôles effectués sur la page d'accueil du site Flask de démonstration :
+
+  OK   attribut lang                      OK   meta description
+  OK   canonical                          OK   Open Graph
+  OK   Twitter card                       OK   viewport
+  OK   JSON-LD valide                     OK   prefers-reduced-motion
+  OK   mode sombre
+  --   lien d'évitement (skip link)       --   favicon
+  --   manifest PWA / service worker      --   chargement différé des images
+  --   pipeline d'images (srcset, WebP/AVIF)
+  --   SRI sur les scripts externes       --   Content-Security-Policy
+  --   page 404 réelle                    --   bandeau de consentement cookies
+                                               (RGPD) : quasi absent
+  --   flux RSS, security.txt
+
+Autres remarques :
+  - Aucune image dans le site de démonstration : le bloc Image existe mais
+    aucune ressource n'est gérée (voir B5).
+  - Polices Google Fonts chargées depuis les serveurs de Google : pour le RGPD,
+    préférer l'auto-hébergement.
+  - Le score SEO du modèle de départ est de 56/100 et AEO de 90/100 ; les
+    mots-clés cibles du modèle ne sont pas présents dans le contenu (0/3). Le
+    score est une heuristique maison, qui ne remplace pas Lighthouse.
+  - Performance et accessibilité n'ont pas été mesurées avec Lighthouse
+    (voir annexe C).
+
+================================================================================
+10. TESTS
+================================================================================
+
+Résultat sur l'extraction : 26 tests réussis sur 37.
+Les 11 échecs ont la même cause : les fichiers examples/boulangerie.kivy et
+examples/saas_complet.kivy sont absents de l'extraction (classés "binaires" par
+l'extracteur). 10 échecs le montrent directement ; le 11e passe par la CLI qui
+renvoie FICHIER_INTROUVABLE sur boulangerie.kivy. Je ne peux donc pas confirmer
+que ces 11 tests passent chez vous.
+
+Observations :
+  - Les tests dépendent de fichiers exemples hors du package : fragile.
+  - Aucune mesure de couverture, aucune intégration continue.
+  - Pas de tests sur la sécurité du site généré (bootstrap, limitation de débit,
+    en-têtes), qui est justement la zone la plus faible.
+  - Aucun test navigateur sur ~2 000 lignes de JavaScript du dashboard et aucun
+    test d'accessibilité.
+  - Bon point : un test de bout en bout existe (Flask, auth, 2FA, CRM,
+    sauvegarde) ainsi que des tests d'intégrité de code.
+
+================================================================================
+11. ÉCART AVEC LE CAHIER DES CHARGES D'ORIGINE
+================================================================================
+
+Le document "Besoin-Exact-Generateur-Site-Sans-IA" fixait une stack imposée.
+Le projet a pivoté vers un package CLI ; certaines dérives sont assumables,
+d'autres contredisent explicitement le besoin.
+
+  Exigence d'origine                       État actuel
+  ---------------------------------------  -----------------------------------
+  FastAPI + Uvicorn                        Flask et Django                 DIFFÉRENT
+  SQLAlchemy + Pydantic                    sqlite3 brut                    DIFFÉRENT
+  PostgreSQL / Supabase (Auth Google,
+    Storage)                               SQLite ; Flask ignore Postgres  ÉCART
+  Aucun Tailwind, aucun npm, aucun build   Tailwind CDN dans les sites ;
+                                           shell React/Vite dans le dépôt  VIOLÉ
+  Connexion Google du client               email + mot de passe + TOTP     ÉCART
+  Rôles propriétaire/éditeur/lecteur       super_admin + admins            PARTIEL
+  Un client ne voit jamais un autre        un site = un projet isolé
+                                           (pas de multi-client)           N/A
+  Chaque route privée : token -> membre
+    du site -> rôle                        token + utilisateur             PARTIEL
+  Photos modifiables par le client (T9)    pas d'upload                    MANQUANT
+  Export ZIP ouvrable sans serveur (T6)    le site exige Flask/Django      NON ATTEINT
+  Clé API fournie par le client (BYOK),
+    jamais dans le HTML                     clé côté serveur, stockée dans
+                                           les paramètres ou en variable   OK (en
+                                           d'environnement                 partie)
+  Prix en Decimal, erreurs {code,message,
+    champ}                                 respecté                        OK
+  Indentation invalide -> code + ligne (T3) respecté                        OK
+  Variable inconnue -> tout refusé (T4)    non vérifié en détail           À TESTER
+  3D retourne / bascule / tourne / cube
+    / zoom / inclinaison                   présents (styles.py)            OK
+  Auto-save 2 s, mode hors ligne, Ctrl+Z   présents dans le dashboard selon
+                                           la documentation                NON VÉRIFIÉ
+  Corbeille, versions, journal, brouillon  endpoints présents              OK (code)
+  Chatbot visiteur + assistant propriétaire présents                       OK
+
+Point de décision à trancher : le produit est-il (a) un studio pour livrer des
+sites éditables à des clients, ou (b) un générateur CLI de sites ? Les deux
+objectifs impliquent des architectures différentes (voir section 13).
+
+================================================================================
+12. FONCTIONNALITÉS MODERNES MANQUANTES
+================================================================================
+
+Pour un générateur "de A à Z" en 2026, il manque notamment :
+
+Priorité haute
+  - Sortie statique par défaut (HTML/CSS/JS prêts à héberger n'importe où).
+  - CSS compilé à la génération (pas de CDN d'exécution).
+  - Pipeline d'images : redimensionnement, WebP/AVIF, srcset, lazy-loading.
+  - En-têtes de sécurité et CSP générés.
+  - Page 404, favicon, manifest, lien d'évitement, balises sociales par page.
+  - Consentement cookies (RGPD) et analytics respectueux de la vie privée.
+  - Formulaires fonctionnels avec fournisseur externe (e-mail transactionnel).
+  - Audit intégré performance + accessibilité + SEO (Lighthouse/axe en option).
+
+Priorité moyenne
+  - Catalogue de modèles par métier, thèmes interchangeables, système de plugins.
+  - Commandes add / build / serve (rechargement à chaud) / doctor.
+  - Déploiement multi-cibles : Vercel, Netlify, Cloudflare Pages, GitHub Pages,
+    VPS (rsync/SSH).
+  - Blog/Markdown, flux RSS, génération d'images Open Graph.
+  - Polices auto-hébergées, mode sombre configurable, PWA optionnelle.
+  - i18n avec routage par langue (/fr/, /en/) en plus du CSV.
+
+Priorité basse
+  - Éditeur visuel plus riche, recherche de site (index statique), commentaires,
+    e-commerce (Stripe), prise de rendez-vous.
+
+================================================================================
+13. ARCHITECTURE CIBLE RECOMMANDÉE (POUR LE PACKAGE CLI)
+================================================================================
+
+Ces points sont des recommandations de jugement, pas des mesures.
+
+1. Séparer trois couches
+     a) Modèle de contenu : schéma Pydantic, fichier YAML/TOML/JSON, validation
+        avec messages d'erreur précis (ligne/champ).
+     b) Générateur : transforme le modèle en fichiers (Jinja2 + assets en
+        package data), déterministe et testable.
+     c) Runtime optionnel : admin, base de données, chatbot, formulaires.
+
+2. Site statique par défaut, dynamique en option.
+   La majorité des sites vitrine n'ont pas besoin de serveur Python. Un site
+   statique se déploie gratuitement partout, est plus rapide, et supprime la
+   plupart des constats de la section 5. Les fonctions dynamiques (formulaires,
+   admin, chat) deviennent des modules activables.
+
+3. Un seul backend pour le mode dynamique (FastAPI si vous gardez le cahier des
+   charges d'origine), avec une couche de stockage abstraite (SQLite en local,
+   Postgres/libSQL en production).
+
+4. CSS : soit CSS maison avec variables (cohérent avec "sans build"), soit
+   Tailwind compilé à la génération avec le binaire autonome (sans Node). Dans
+   les deux cas, aucun CDN d'exécution.
+
+5. CLI : Typer ou Click, sorties lisibles (rich) et --json, codes de retour
+   stables, commandes : new, add, build, serve, audit, deploy, doctor,
+   upgrade. Fichier sitegenai.toml à la racine du projet.
+
+6. Régénération sûre : manifeste de hash des fichiers générés, fichiers
+   utilisateur jamais écrasés, option --force et diff.
+
+7. Packaging : dépendances minimales, extras [flask], [django], [dev], LICENSE,
+   CHANGELOG, version unique, CI (tests + ruff + mypy), couverture mesurée,
+   publication via trusted publishing.
+
+8. Sécurité par défaut : aucun bootstrap HTTP, secrets obligatoires en
+   production, en-têtes et limites de débit intégrés, tests de sécurité dans
+   la suite.
+
+================================================================================
+14. FEUILLE DE ROUTE PRIORISÉE
+================================================================================
+
+P0 - À faire avant de livrer le moindre site à un client (jours)
+  [ ] S1  Supprimer le bootstrap HTTP ; créer l'admin via la CLI.
+  [ ] S2  Stockage persistant réel (ou blocage de --deploy Vercel sans base).
+  [ ] S3  host=127.0.0.1 et debug désactivé par défaut.
+  [ ] S4  Limitation de débit fiable (proxy de confiance), mot de passe >= 12,
+          compare_digest, anti-rejeu TOTP.
+  [ ] S5  En-têtes de sécurité + réglages de production Django.
+  [ ] S6  Limites de taille et de débit sur les endpoints publics.
+  [ ] B1  Gérer FileNotFoundError dans generate.
+  [ ] B3  Avertir avant d'écraser ; manifeste de hash.
+
+P1 - Fiabilité et qualité (1 à 3 semaines)
+  [ ] S7  Remplacer le CDN Tailwind par du CSS compilé.
+  [ ] S8  Clé API en en-tête, erreurs fournisseurs filtrées, modèles configurables.
+  [ ] B2  Vraie page 404 (HTTP 404) ; B4 déploiement binaire ; B5 upload médias.
+  [ ] A4  Dépendances en extras ; D7 LICENSE, classifiers, CI.
+  [ ] Ajouter les exemples .kivy au package ; tests de sécurité du produit généré.
+  [ ] Nettoyer le dépôt (A6) et retirer les extractions imbriquées.
+
+P2 - Refonte de l'architecture (1 à 2 mois)
+  [ ] A1  Sortir le code applicatif des chaînes Python (vrais fichiers + Jinja2).
+  [ ] A2  Choisir un backend unique ; supprimer preview_server.py (A3).
+  [ ] A5  Schéma Pydantic + YAML/TOML ; .kivy en importeur.
+  [ ] Mode statique par défaut ; pipeline d'images ; audit Lighthouse/axe.
+  [ ] Commandes new/add/build/serve/doctor ; catalogue de modèles.
+
+P3 - Évolutions
+  [ ] Plugins et thèmes, déploiements multi-cibles, blog/RSS, PWA, e-commerce.
+
+================================================================================
+15. ANNEXE A : COMMANDES DE REPRODUCTION
+================================================================================
+
+Depuis le dossier SiteGenAI reconstruit (export PYTHONPATH=.) :
+
+  python -m sitegenai init demo.kivy
+  python -m sitegenai validate demo.kivy
+  python -m sitegenai generate demo.kivy -o out_django --zip
+  python -m sitegenai generate demo.kivy -o out_flask --backend flask
+  python -m sitegenai generate nexiste.kivy              # B1 : traceback
+  python -m unittest tests.test_integrity                # échoue : .kivy absents
+
+Tests de sécurité (Flask, client de test, base fraîche) :
+  - POST /api/auth/bootstrap sans authentification -> 201 super_admin (S1)
+  - 15 POST /api/auth/login faux avec X-Forwarded-For différents -> jamais 429
+    (S4)
+  - 500 POST /api/track -> tous 201 (S6) ; POST /api/contact 3 Mo -> 201 (S6)
+  - GET / -> aucun en-tête de sécurité (S5) ; GET /page-inexistante -> 200 (B2)
+
+Remarque : un premier essai a supprimé la base en cours de test, ce qui a
+faussé les mesures suivantes ; elles ont été refaites sur une base intacte et
+seuls les résultats de la seconde série figurent dans ce rapport.
+
+================================================================================
+16. ANNEXE B : MÉTRIQUES
+================================================================================
+
+  Lignes de Python du package .......... ~16 100 (templates ~8 500, soit ~53 %)
+  Fichiers du dépôt (génération 3) ..... 75
+  Tests ................................ 37 (26 réussis sur l'extraction)
+  Site Django généré ................... 39 fichiers, 600 Ko
+  Site Flask généré .................... ~35 fichiers, 544 Ko
+  HTML de la page d'accueil (démo) ..... ~25,7 Ko
+  Endpoints du backend généré .......... ~50 (Flask : app.py 1 885 lignes)
+  Dashboard : dashboard.js ............. 1 990 lignes ; site.js 420 lignes
+
+================================================================================
+17. ANNEXE C : CE QUI N'A PAS ÉTÉ VÉRIFIÉ
+================================================================================
+
+  - Le backend Django n'a pas été exécuté (Django non installé, pas de réseau) ;
+    ses constats viennent de la lecture du code.
+  - Les fichiers boulangerie.kivy et saas_complet.kivy sont absents de
+    l'extraction : 11 tests n'ont pas pu être validés.
+  - Aucun déploiement réel sur Vercel ; le comportement de /tmp et des cold
+    starts est déduit de la documentation générale des fonctions serverless.
+    L'option "builds" de vercel.json et le drapeau "--name" de la CLI Vercel
+    pourraient être obsolètes : à vérifier dans la documentation actuelle.
+  - Lighthouse, axe et tests navigateur non exécutés (pas de navigateur).
+  - Le comportement sous Windows et la création d'un .exe PyInstaller n'ont pas
+    été testés.
+  - Le JavaScript du dashboard (~2 000 lignes) n'a pas été relu en détail ;
+    les exigences d'auto-sauvegarde 2 s, mode hors ligne et Ctrl+Z ne sont pas
+    confirmées.
+  - Le test d'acceptation T4 (variable inconnue dans une formule) et la
+    migration entre versions de schéma n'ont pas été testés.
+  - Le flux de données vers les eval() de preview_server.py n'a pas été tracé.
+
+================================================================================
+FIN DU RAPPORT
+================================================================================
