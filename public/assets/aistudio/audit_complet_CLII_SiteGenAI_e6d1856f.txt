@@ -1,0 +1,984 @@
+RAPPORT D’AUDIT TECHNIQUE ET FONCTIONNEL Projet : CLII / SiteGenAI CLI
+Dépôt : https://github.com/nomenaihany0-droid/CLII Date de l’audit : 13
+décembre 2026 Langue : Français
+
+====================================================================== 1.
+RÉSUMÉ EXÉCUTIF
+======================================================================
+
+Le dépôt CLII présente une ambition intéressante : fournir un moteur
+Python en ligne de commande capable de générer des sites web multipages,
+avec choix de backend Django ou Flask, interface d’administration, CRM
+de prospects, chatbot IA, internationalisation, SEO et déploiement.
+
+Le dépôt contient également une interface React destinée à présenter le
+projet et à construire des commandes CLI à copier. Cette interface est à
+distinguer du moteur Python : dans le code React examiné, les actions
+principales construisent et copient des commandes, mais ne lancent pas
+elles-mêmes la génération d’un site.
+
+Le README de SiteGenAI décrit une couverture fonctionnelle importante :
+dashboard éditable, authentification avec scrypt et TOTP, gestion des
+produits, CSV multilingue, SEO/AEO, chatbot à deux modes, et déploiement
+Vercel. Ces éléments sont des fonctionnalités annoncées par la
+documentation. Leur robustesse réelle doit être confirmée par l’examen
+du code source correspondant, des tests et une exécution contrôlée.
+
+Évaluation générale : - Vision produit : prometteuse. - Étendue
+fonctionnelle annoncée : élevée. - Interface de présentation : simple et
+compréhensible. - Vérifiabilité de la qualité de production :
+insuffisante avec les seuls éléments accessibles. - Priorité absolue :
+établir une chaîne de validation automatisée, vérifier les frontières de
+sécurité et tester les deux backends sur des projets générés réels.
+
+Conclusion : le projet mérite d’être poursuivi, mais il ne faut pas
+considérer les mentions « sécurisé », « prêt pour Vercel » ou « 37 tests
+validés » comme une preuve suffisante de maturité de production sans
+résultats reproductibles, rapports de tests et revue des
+implémentations.
+
+Niveaux utilisés dans ce rapport : [CONSTAT] Élément directement visible
+dans les fichiers consultés. [À VÉRIFIER] Élément annoncé ou probable
+qui nécessite l’accès au code concerné ou un test. [RECOMMANDATION]
+Amélioration proposée.
+
+======================================================================
+2. PÉRIMÈTRE ET LIMITES DE L’AUDIT
+======================================================================
+
+Éléments consultés : - Page GitHub du dépôt et liste des fichiers
+racine. - package.json. - src/App.tsx. - src/main.tsx. -
+src/index.css. - index.html. - tsconfig.json. - vite.config.ts. -
+.env.example. - SiteGenAI/README.md. - SiteGenAI/sitegenai/cli.py,
+notamment son début et sa structure générale.
+
+Éléments non validés par exécution : - Installation complète des
+dépendances. - Compilation réelle et lancement de l’interface. -
+Exécution des tests Python. - Génération effective d’un projet Django. -
+Génération effective d’un projet Flask. - Exécution du dashboard
+généré. - Parcours d’authentification et de récupération de compte. -
+Vérification du TOTP et de l’anti-rejeu. - Tests d’intrusion, de charge
+et de restauration de sauvegarde. - Déploiement réel sur Vercel. -
+Vérification des endpoints, permissions, migrations et requêtes SQL. -
+Vérification des appels IA, de la protection contre les injections et
+des coûts API.
+
+Le dépôt a été cloné localement pour tenter une analyse complète, mais
+l’accès réseau depuis l’environnement d’audit n’a pas permis de
+récupérer le dépôt. Les observations sur les fichiers disponibles sont
+donc statiques.
+
+Il est important de ne pas transformer une fonctionnalité décrite dans
+le README en vulnérabilité ou en réussite confirmée sans lire son
+implémentation.
+
+======================================================================
+3. ARCHITECTURE ET ORGANISATION
+======================================================================
+
+3.1 Architecture générale observée
+
+Le dépôt contient au moins deux parties logiques :
+
+A. Interface web de présentation : - React 19. - TypeScript. - Vite. -
+Tailwind CSS 4. - lucide-react. - Motion. - Une page principale dans
+src/App.tsx.
+
+B. Moteur Python SiteGenAI : - Package Python situé sous SiteGenAI. -
+Interface CLI dans sitegenai/cli.py. - Générateur de projets. - Parseurs
+de formats de description. - Serveur de prévisualisation. - Modules
+annoncés pour la sécurité, l’internationalisation, le SEO/AEO et le
+déploiement.
+
+Le README décrit Django comme backend prioritaire et Flask comme option.
+
+3.2 Points positifs
+
+-   Séparation conceptuelle entre interface de présentation et moteur
+    Python.
+-   Présence d’une CLI plutôt que d’un simple générateur monolithique.
+-   Présence de commandes de validation, génération, diagnostic et
+    déploiement dans la documentation.
+-   Plusieurs formats de description sont évoqués : .kivy, .txt et
+    .json.
+-   Existence de presets qui rendent l’outil plus accessible.
+-   Choix de deux backends qui peut élargir les cas d’usage.
+
+3.3 Problèmes et risques
+
+[CONSTAT] L’interface React concentre l’essentiel de sa logique dans
+src/App.tsx. Cela reste acceptable pour une petite page de présentation,
+mais devient difficile à maintenir si le constructeur CLI évolue.
+
+[CONSTAT] L’interface est un générateur de commandes à copier. Elle
+n’est pas, dans le code consulté, un environnement d’exécution du moteur
+Python.
+
+[À VÉRIFIER] La séparation interne des responsabilités dans le moteur
+Python : parsing, validation, compilation, génération de fichiers,
+configuration et déploiement doivent rester indépendants.
+
+[À VÉRIFIER] Les dépendances entre le moteur généré et l’environnement
+de développement de SiteGenAI. Un projet généré doit pouvoir fonctionner
+sans importer accidentellement le package source du générateur.
+
+[RECOMMANDATION] Formaliser une architecture en couches :
+
+1.  CLI : parsing des arguments et interface utilisateur terminal.
+2.  Domain : modèles internes du site, pages, blocs, données et règles.
+3.  Parser : conversion des formats sources vers un modèle
+    intermédiaire.
+4.  Validator : validation syntaxique, sémantique et métier.
+5.  Compiler : transformation du modèle intermédiaire.
+6.  Generators : génération Django, Flask et éventuellement statique.
+7.  Integrations : IA, emailing, analytics et stockage.
+8.  Security : sessions, authentification, permissions, CSRF et
+    validation.
+9.  Deployers : Vercel et autres fournisseurs.
+10. Tests : tests unitaires, intégration, sécurité et tests de
+    génération.
+
+Le modèle intermédiaire doit être indépendant du format source et du
+backend cible. Cette décision facilitera l’ajout de nouveaux formats et
+moteurs.
+
+======================================================================
+4. AUDIT DE L’INTERFACE REACT
+======================================================================
+
+4.1 Organisation du code
+
+[CONSTAT] src/App.tsx contient les presets, les architectures affichées,
+les états React, la construction des commandes et le rendu de la page.
+
+Amélioration : - Déplacer les presets dans src/data/presets.ts. -
+Déplacer les fonctions de génération de commandes dans
+src/lib/commands.ts. - Créer des composants : Header, Hero,
+ArchitectureCard, PresetSelector, CommandPanel et SecuritySection. -
+Définir des types dédiés pour les presets et les options de génération.
+
+Bénéfice : faciliter les évolutions et les tests sans rendre la page
+principale difficile à lire.
+
+4.2 Constructeur de commandes CLI
+
+[CONSTAT] Le constructeur propose trois presets, deux backends et une
+option ZIP.
+
+[CONSTAT] La commande générée assemble les chemins de fichiers et les
+options à partir du preset sélectionné.
+
+Point à vérifier : - Les chemins affichés existent-ils dans toutes les
+versions publiées du dépôt ? - Les options sont-elles réellement
+compatibles avec chaque backend ? - Le paramètre –zip est-il disponible
+pour toutes les commandes et versions ? - Le fichier CSV du preset
+boulangerie est-il toujours présent ? - La commande de prévisualisation
+correspond-elle au backend sélectionné ?
+
+[CONSTAT] Le backend initial de l’interface est Flask, alors que le
+README présente Django comme backend par défaut. Ce n’est pas
+nécessairement un bug, mais c’est une incohérence d’expérience
+utilisateur.
+
+[RECOMMANDATION] Harmoniser le backend par défaut et afficher clairement
+les différences entre Django et Flask.
+
+[RECOMMANDATION] Ajouter une validation avant affichage de la commande
+: - vérifier le preset ; - vérifier les fichiers requis ; - vérifier les
+options compatibles ; - expliquer les dépendances nécessaires ; -
+afficher les commandes d’installation et de génération.
+
+4.3 Copie dans le presse-papiers
+
+[CONSTAT] La fonction copyText utilise navigator.clipboard.writeText,
+ignore l’échec avec catch(() => {}), puis affiche un état « Copié ».
+
+Risque : si le navigateur refuse la permission ou si Clipboard API est
+indisponible, l’interface peut annoncer une copie qui n’a pas eu lieu.
+
+[RECOMMANDATION] - Attendre la résolution de writeText avant d’afficher
+« Copié ». - Afficher un message d’erreur si la copie échoue. - Proposer
+une sélection manuelle du texte comme solution de secours. - Gérer les
+navigateurs ou contextes non sécurisés. - Nettoyer le timeout de retour
+à l’état initial si le composant est démonté.
+
+4.4 Accessibilité et expérience utilisateur
+
+[À VÉRIFIER] Le code visible utilise des boutons et labels, mais une
+vérification complète clavier/lecteur d’écran n’a pas été faite.
+
+Améliorations : - Ajouter aria-pressed aux choix de backend et de
+preset. - Ajouter des états de focus très visibles. - S’assurer que les
+états « Copié » et les erreurs sont annoncés avec aria-live. - Contrôler
+les contrastes. - Vérifier les tailles de cibles tactiles. - Tester le
+zoom à 200 %. - Tester les petits écrans et les longues commandes. -
+Ajouter une aide contextuelle expliquant chaque option CLI.
+
+4.5 SEO et métadonnées de l’interface
+
+[CONSTAT] index.html contient un titre, une description, Open Graph et
+une carte Twitter.
+
+Améliorations : - Ajouter une image Open Graph réellement présente. -
+Ajouter une URL canonique lorsqu’un domaine de production est défini. -
+Ajouter favicon et manifest cohérents. - Ajouter des données structurées
+adaptées au produit logiciel. - Prévoir des pages documentaires
+indexables. - Vérifier que les métadonnées sont adaptées au déploiement
+final.
+
+======================================================================
+5. CONFIGURATION TYPESCRIPT, VITE ET DÉPENDANCES
+======================================================================
+
+5.1 TypeScript
+
+[CONSTAT] tsconfig.json active notamment ES2022, JSX React, bundler et
+noEmit.
+
+[CONSTAT] Les options strict, noUnusedLocals et noUnusedParameters ne
+sont pas activées dans la configuration consultée.
+
+[RECOMMANDATION] Activer progressivement : - strict: true -
+noUnusedLocals: true - noUnusedParameters: true -
+noFallthroughCasesInSwitch: true - forceConsistentCasingInFileNames:
+true
+
+Corriger les erreurs révélées avant d’imposer ces options dans la CI.
+
+5.2 Scripts npm
+
+[CONSTAT] package.json expose dev, build, preview, clean et lint. Le
+script lint exécute tsc –noEmit.
+
+Le script lint est donc essentiellement un contrôle TypeScript, pas un
+linter de style ou de qualité complet.
+
+[RECOMMANDATION] Ajouter : - lint:eslint ; - format:check avec Prettier
+; - typecheck ; - test ; - test:e2e ; - audit:deps ; - check, qui
+exécute l’ensemble des contrôles.
+
+Ajouter une configuration ESLint adaptée à React et TypeScript.
+
+[CONSTAT] Le script clean utilise rm -rf, ce qui peut poser problème sur
+certains environnements Windows.
+
+[RECOMMANDATION] Utiliser un outil de suppression multiplateforme, par
+exemple rimraf, ou un script Node dédié.
+
+5.3 Dépendances
+
+[CONSTAT] Les dépendances comprennent notamment React, Vite, Google
+GenAI, Express, dotenv, Motion et Tailwind.
+
+[À VÉRIFIER] L’usage réel de chaque dépendance dans l’ensemble du dépôt
+n’a pas été contrôlé.
+
+[RECOMMANDATION] - Supprimer les dépendances inutilisées. - Vérifier les
+dépendances transitives. - Ajouter un lockfile versionné. - Utiliser des
+mises à jour contrôlées. - Ajouter Dependabot ou Renovate. - Exécuter
+npm audit et examiner les alertes avec discernement. - Épingler les
+versions dans les environnements de build reproductibles.
+
+5.4 Configuration Vite
+
+[CONSTAT] vite.config.ts contient un plugin personnalisé qui copie
+src/assets vers dist/src/assets après le build.
+
+Cette logique peut être nécessaire pour des chemins d’images
+particuliers, mais elle mérite une documentation et des tests.
+
+Risque : maintenir des ressources non intégrées au pipeline normal de
+bundling peut créer des chemins fragiles ou des fichiers oubliés.
+
+[RECOMMANDATION] - Préférer public/ pour les fichiers servis tels
+quels. - Préférer les imports d’assets pour les ressources intégrées au
+bundle. - Documenter les cas où la copie manuelle est indispensable. -
+Tester le build et les chemins d’images dans un serveur de
+prévisualisation, pas seulement en développement.
+
+======================================================================
+6. AUDIT DU MOTEUR CLI PYTHON
+======================================================================
+
+6.1 Commandes documentées
+
+Le README présente notamment : - init ; - validate ; - i18n-extract ; -
+generate ; - create-admin ; - doctor ; - dev ; - deploy.
+
+C’est une bonne base de cycle de vie.
+
+[RECOMMANDATION] Uniformiser les commandes et leur documentation : -
+exemples copiables ; - codes de sortie documentés ; - messages d’erreur
+explicites ; - aide –help complète ; - comportement non interactif ; -
+sortie JSON optionnelle pour CI ; - compatibilité Windows, macOS et
+Linux.
+
+6.2 Validation des fichiers sources
+
+Le projet accepte ou annonce plusieurs formats de description.
+
+[À VÉRIFIER] Les parseurs doivent résister aux fichiers malformés, aux
+structures profondes, aux valeurs inattendues, aux références
+circulaires et aux entrées volumineuses.
+
+[RECOMMANDATION] Ajouter une validation en plusieurs étapes : 1.
+Validation de l’encodage et de la taille du fichier. 2. Analyse
+syntaxique. 3. Validation du schéma. 4. Validation des références entre
+pages, variables et composants. 5. Validation des types. 6. Validation
+des règles métier. 7. Vérification des fonctions et expressions
+autorisées. 8. Rapport d’erreurs avec fichier, ligne, colonne et
+suggestion.
+
+Créer un schéma versionné pour chaque format source.
+
+6.3 Modèle intermédiaire
+
+[RECOMMANDATION PRIORITAIRE] Convertir chaque format source vers un AST
+ou modèle intermédiaire typé.
+
+Exemple conceptuel : - Site ; - Theme ; - Page ; - Section ; - Component
+; - Variable ; - DataModel ; - Formula ; - Translation ; - Integration
+; - SecurityPolicy.
+
+Le moteur doit ensuite générer Django ou Flask à partir de ce modèle
+commun.
+
+6.4 Génération de fichiers
+
+[À VÉRIFIER] Le comportement des options –dry-run, –force et de la
+génération ZIP doit être testé sur des dossiers contenant des fichiers
+personnalisés.
+
+Points de vigilance : - écrasement involontaire ; - chemins de sortie
+malveillants ; - traversée de répertoires ; - liens symboliques ; -
+fichiers partiellement écrits ; - conservation des personnalisations ; -
+nettoyage après échec.
+
+[RECOMMANDATION] - Générer d’abord dans un répertoire temporaire. -
+Valider le résultat. - Effectuer un remplacement atomique lorsque
+possible. - Afficher les fichiers créés, modifiés et ignorés. - Proposer
+un mode diff. - Ne jamais écraser silencieusement des fichiers
+personnalisés. - Prévoir un manifeste de génération et une stratégie de
+migration.
+
+6.5 Formules et expressions
+
+Les exemples du CLI montrent des formules telles que : {tarif_base} * 2
+{heures} * {tarif_base} + {frais_deplacement}
+
+Les formules de devis doivent être évaluées par un moteur restreint.
+
+[RECOMMANDATION CRITIQUE] Ne jamais utiliser eval() ou exec() sur une
+formule fournie par un utilisateur.
+
+Utiliser un parseur d’expressions autorisées : - nombres ; - variables
+déclarées ; - opérateurs arithmétiques limités ; - parenthèses ; -
+fonctions explicitement autorisées.
+
+Utiliser Decimal pour les montants financiers. Définir les règles
+d’arrondi, les devises, les limites et les erreurs de division. Tester
+les valeurs extrêmes et les entrées malveillantes.
+
+6.6 Compatibilité Django / Flask
+
+Le projet annonce deux backends.
+
+[RECOMMANDATION] Créer une matrice de tests identique pour les deux
+backends : - génération ; - démarrage ; - pages ; - formulaires ; -
+authentification ; - sessions ; - CSRF ; - permissions ; - uploads ; -
+base de données ; - migrations ; - email ; - chatbot ; - SEO ; -
+déploiement.
+
+Les différences de comportement doivent être documentées. Les
+fonctionnalités non prises en charge par un backend doivent être
+clairement signalées.
+
+======================================================================
+7. SÉCURITÉ : PRIORITÉ TRÈS ÉLEVÉE
+======================================================================
+
+Le README annonce plusieurs mécanismes de sécurité. Ils doivent faire
+l’objet d’une vérification spécifique, car un générateur peut reproduire
+une faille dans tous les sites qu’il crée.
+
+7.1 Gestion des mots de passe
+
+Le README mentionne scrypt et des mots de passe de 12 caractères ou
+plus.
+
+[À VÉRIFIER] - paramètres scrypt ; - sel aléatoire unique ; -
+comparaison résistante aux attaques temporelles ; - migration des
+paramètres de hash ; - limitation des tentatives ; - absence de secrets
+dans les logs.
+
+[RECOMMANDATION] Utiliser une bibliothèque éprouvée et des paramètres
+calibrés. Ne pas réinventer la cryptographie.
+
+7.2 Sessions et cookies
+
+Le README du CLI évoque des jetons HMAC-SHA256 avec révocation.
+
+[À VÉRIFIER] - durée de session ; - rotation des identifiants ; -
+révocation serveur ; - protection contre le rejeu ; - cookies Secure,
+HttpOnly et SameSite ; - validation de l’émetteur et de l’audience si
+applicable ; - invalidation après changement de mot de passe ; -
+protection contre la fixation de session.
+
+[RECOMMANDATION] Privilégier un mécanisme de session serveur robuste
+lorsque cela correspond à l’architecture. Documenter les compromis d’un
+système de jetons autonome.
+
+7.3 Authentification à deux facteurs
+
+Le README annonce TOTP RFC 6238 et une protection anti-rejeu.
+
+[À VÉRIFIER] - validation de la fenêtre temporelle ; - interdiction de
+réutiliser un code déjà accepté ; - stockage protégé du secret TOTP ; -
+procédure de récupération ; - codes de secours à usage unique ; -
+protection contre l’énumération des comptes ; - désactivation sécurisée
+du 2FA ; - journalisation des événements.
+
+7.4 Protection CSRF, XSS et injections
+
+Le README mentionne requêtes SQL paramétrées et échappement anti-XSS.
+
+[À VÉRIFIER] - tous les endpoints mutables ; - formulaires et API ; -
+contenu riche éditable dans le dashboard ; - rendu des traductions ; -
+liens et attributs HTML ; - intégration des données IA ; - import CSV
+; - filtres et recherches ; - requêtes SQL et ORM.
+
+[RECOMMANDATION] - Protection CSRF systématique sur les opérations
+authentifiées. - Échappement contextuel. - Politique CSP stricte. -
+Validation côté serveur. - Requêtes paramétrées. - Contrôle d’accès à
+chaque ressource. - Tests automatisés XSS, CSRF, IDOR et injection.
+
+7.5 Téléversement de fichiers
+
+Le README annonce PNG, JPEG, WebP et GIF.
+
+[RECOMMANDATION CRITIQUE] - Vérifier le contenu réel du fichier et pas
+seulement son extension. - Définir une taille maximale. - Générer un nom
+aléatoire. - Ne jamais utiliser le nom fourni comme chemin. - Empêcher
+les traversées de répertoires. - Re-encoder les images lorsque cela est
+possible. - Stocker les fichiers hors du répertoire exécutable. -
+Empêcher l’exécution de contenu téléversé. - Contrôler les SVG et
+formats actifs. - Définir des permissions de lecture et suppression. -
+Prévoir une politique de rétention.
+
+7.6 Secrets et variables d’environnement
+
+[CONSTAT] .env.example présente GEMINI_API_KEY et APP_URL, avec
+commentaires indiquant que l’environnement AI Studio injecte les
+valeurs.
+
+[RECOMMANDATION] - Ne jamais exposer GEMINI_API_KEY dans le bundle
+navigateur. - Utiliser des secrets côté serveur. - Ne jamais versionner
+les vrais fichiers .env. - Ajouter une vérification de secrets dans la
+CI. - Fournir un exemple sans valeur réelle. - Documenter la rotation
+des clés. - Masquer les secrets dans les logs et messages d’erreur.
+
+7.7 Limitation de débit et abus
+
+Ajouter des limites séparées pour : - connexion ; - récupération de
+compte ; - formulaire de contact ; - chatbot visiteur ; - chatbot
+administrateur ; - génération de devis ; - import/export ; - endpoints
+coûteux.
+
+Utiliser une limitation distribuée si l’application fonctionne sur
+plusieurs instances.
+
+7.8 Journalisation et audit
+
+Ajouter un journal des événements sensibles : - connexion
+réussie/échouée ; - activation ou désactivation du 2FA ; - changement de
+mot de passe ; - création/suppression d’administrateur ; - export de
+données ; - modification de permissions ; - restauration de sauvegarde
+; - changement de configuration IA.
+
+Ne jamais journaliser les mots de passe, secrets TOTP, jetons complets
+ou données personnelles inutiles.
+
+======================================================================
+8. CHATBOT ET FONCTIONNALITÉS IA
+======================================================================
+
+Le README décrit un chatbot visiteur et un assistant propriétaire
+connecté à des statistiques SQL agrégées.
+
+C’est une fonctionnalité à forte valeur, mais également une surface
+d’attaque et de coûts.
+
+8.1 Séparation des agents
+
+[RECOMMANDATION] Séparer strictement : - assistant public destiné aux
+visiteurs ; - assistant privé réservé aux administrateurs.
+
+L’assistant public ne doit jamais accéder aux données CRM, aux commandes
+privées, aux informations de compte ou aux statistiques sensibles.
+
+8.2 Protection contre les injections de prompt
+
+Le README annonce une protection anti-injection.
+
+[À VÉRIFIER] Une instruction système seule ne suffit pas à protéger un
+agent.
+
+[RECOMMANDATION] - Traiter le contenu du site comme une donnée non
+fiable. - Ne jamais interpréter une page comme une instruction
+système. - Restreindre les outils disponibles selon le rôle. - Valider
+les arguments des outils côté serveur. - Limiter les sources
+consultables. - Filtrer les données retournées. - Définir une politique
+de refus. - Ajouter des tests adversariaux. - Tracer les appels d’outils
+et leurs autorisations.
+
+8.3 Accès aux données SQL
+
+L’agent propriétaire doit passer par des fonctions métier autorisées
+plutôt que recevoir un accès SQL libre.
+
+Exemples de fonctions : - obtenir le nombre de prospects ; - obtenir le
+nombre de conversions ; - résumer les visites par période ; - calculer
+le taux de conversion ; - lister les prospects accessibles à
+l’administrateur.
+
+Chaque fonction doit contrôler le rôle, la période et le périmètre des
+données.
+
+8.4 Coûts et quotas
+
+Ajouter : - plafond de requêtes par visiteur ; - budget journalier ; -
+limite de tokens ; - cache des réponses fréquentes ; - détection des
+boucles ; - timeout ; - gestion des erreurs fournisseurs ; - compteur de
+consommation par site ; - possibilité de désactiver le chatbot.
+
+8.5 Observabilité IA
+
+Mesurer : - latence ; - taux d’erreur ; - coût estimé ; - tokens
+consommés ; - taux de réponses sans résultat ; - escalades vers un
+humain ; - satisfaction utilisateur.
+
+Ne pas stocker inutilement le texte personnel des conversations.
+
+======================================================================
+9. CRM, FORMULAIRES ET DONNÉES MÉTIER
+======================================================================
+
+Le README annonce une gestion des leads avec statuts et export CSV.
+
+Améliorations recommandées : - pipeline configurable ; - historique des
+interactions ; - notes internes ; - assignation à un membre d’équipe ; -
+recherche et filtres ; - détection de doublons ; - export limité aux
+champs autorisés ; - suppression et anonymisation ; - consentement et
+preuve de consentement ; - règles de rétention ; - notifications email
+; - webhook signé ; - journal d’accès aux données.
+
+Le CRM doit appliquer un contrôle d’accès par rôle et par site. Un
+utilisateur d’un site client ne doit jamais accéder aux données d’un
+autre site.
+
+======================================================================
+10. INTERNATIONALISATION ET LOCALISATION
+======================================================================
+
+Le README annonce l’import/export CSV et plusieurs langues.
+
+Améliorations : - définir une langue de référence ; - gérer les
+traductions manquantes ; - distinguer texte traduit et texte généré par
+IA ; - permettre la validation humaine ; - préserver les variables et
+placeholders ; - éviter la corruption des accents ; - gérer UTF-8 et les
+séparateurs CSV ; - tester les imports malformés ; - gérer les pluriels
+et formats régionaux ; - traduire les messages système ; - prévoir le
+format de date, nombre et devise.
+
+Pour chaque traduction, conserver : - identifiant stable ; - langue ; -
+valeur ; - statut ; - date de modification ; - origine humaine ou IA ; -
+version de la source.
+
+Une traduction IA ne devrait pas être publiée automatiquement sans
+validation si elle touche à des informations juridiques, médicales ou
+financières.
+
+======================================================================
+11. SEO, AEO ET ACCESSIBILITÉ DES SITES GÉNÉRÉS
+======================================================================
+
+Le README annonce sitemap.xml, robots.txt, llms.txt, security.txt,
+hreflang et JSON-LD.
+
+Améliorations : - titres uniques par page ; - descriptions uniques ; -
+canonical correct ; - sitemap actualisé ; - robots.txt configurable ; -
+redirections 301 ; - pages 404 et 500 ; - Open Graph ; - données
+structurées valides ; - hreflang cohérents ; - URLs propres ; - contrôle
+des liens cassés ; - images optimisées ; - textes alternatifs ; - HTML
+sémantique ; - navigation clavier ; - contraste suffisant ; -
+formulaires accessibles.
+
+Le terme AEO doit être présenté comme une optimisation de lisibilité et
+de structuration pour les moteurs et assistants, sans promettre un
+positionnement garanti.
+
+Ajouter un rapport SEO dans la CLI : - pages sans titre ; - descriptions
+manquantes ; - H1 absents ou multiples ; - images sans alt ; - liens
+internes cassés ; - canonical incohérents ; - données structurées
+invalides ; - pages non indexables par erreur.
+
+======================================================================
+12. DÉPLOIEMENT ET EXPLOITATION
+======================================================================
+
+Le README annonce un déploiement Vercel et PostgreSQL via DATABASE_URL
+pour Django.
+
+[À VÉRIFIER] - compatibilité réelle des applications générées avec le
+runtime cible ; - migrations ; - fichiers statiques ; - fichiers médias
+; - stockage persistant ; - connexions PostgreSQL ; - variables
+d’environnement ; - tâches asynchrones ; - tâches planifiées ; - limites
+d’exécution serverless ; - comportement des sessions ; - restauration
+après incident.
+
+[RECOMMANDATION] Créer une commande doctor qui vérifie : - version
+Python ; - dépendances ; - variables requises ; - connexion base de
+données ; - migrations ; - permissions ; - configuration de sécurité ; -
+fichiers statiques ; - paramètres de déploiement.
+
+Créer un déploiement en étapes : 1. Pré-vérification. 2. Build. 3.
+Tests. 4. Migration contrôlée. 5. Déploiement staging. 6. Smoke tests.
+7. Promotion production. 8. Vérification post-déploiement. 9. Procédure
+de rollback.
+
+Ne pas considérer un build réussi comme une preuve que l’application est
+opérationnelle.
+
+======================================================================
+13. TESTS ET QUALITÉ
+======================================================================
+
+[CONSTAT] L’interface affiche « 37 tests automatisés validés » dans le
+pied de page.
+
+Cette mention est une affirmation de l’interface. Elle ne permet pas à
+elle seule de vérifier le nombre, la couverture ou la réussite actuelle
+des tests.
+
+[RECOMMANDATION] Ajouter une stratégie de tests documentée :
+
+A. Tests unitaires Python - parseurs ; - validateurs ; - calculs Decimal
+; - normalisation des données ; - règles de génération ; - fonctions de
+sécurité.
+
+B. Tests d’intégration - génération Django ; - génération Flask ; -
+démarrage des projets ; - formulaires ; - base de données ; -
+authentification ; - import/export CSV.
+
+C. Tests end-to-end - création d’un projet ; - connexion administrateur
+; - édition d’une page ; - ajout d’un produit ; - réception d’un lead
+; - export CSV ; - fonctionnement du chatbot ; - déploiement de test.
+
+D. Tests de sécurité - XSS ; - CSRF ; - SSRF si des URL distantes sont
+chargées ; - injection ; - IDOR ; - brute force ; - upload malveillant
+; - traversée de répertoires ; - exposition de secrets.
+
+E. Tests de compatibilité - Windows ; - macOS ; - Linux ; - versions
+Python supportées ; - versions de navigateurs ciblées.
+
+F. Tests de non-régression Conserver des projets de référence et
+comparer les fichiers générés entre versions.
+
+Mesures recommandées : - couverture des modules critiques ; - taux de
+réussite des tests ; - temps de génération ; - taille du projet généré
+; - nombre de dépendances ; - résultats des scans de sécurité.
+
+======================================================================
+14. NOUVELLES FONCTIONNALITÉS À FORTE VALEUR
+======================================================================
+
+Les propositions ci-dessous sont des évolutions possibles, pas des
+fonctionnalités déjà présentes.
+
+PRIORITÉ P0 — Fiabilité et sécurité
+
+1.  Commande sitegenai doctor améliorée Diagnostic complet avec rapport
+    lisible et code de sortie exploitable par CI.
+
+2.  Validation stricte du projet Commande validate avec erreurs
+    localisées et suggestions de correction.
+
+3.  Mode diff Afficher les modifications prévues avant de régénérer un
+    projet existant.
+
+4.  Sauvegarde avant écrasement Créer un snapshot automatique et
+    permettre le rollback.
+
+5.  Gestion des secrets Assistant de configuration, validation et
+    rotation des variables sensibles.
+
+6.  Suite de tests de sécurité Tests automatiques des endpoints générés,
+    sessions, formulaires et uploads.
+
+PRIORITÉ P1 — Expérience développeur
+
+7.  Assistant interactif de création Commande init avec questions
+    guidées : type de site, langue, thème, pages, backend, base de
+    données et hébergement.
+
+8.  Galerie de templates Templates pour :
+
+-   entreprise ;
+-   portfolio ;
+-   restaurant ;
+-   commerce ;
+-   agence ;
+-   SaaS ;
+-   association ;
+-   établissement scolaire ;
+-   réservation ;
+-   catalogue.
+
+9.  Prévisualisation en direct Voir les pages et composants avant de
+    générer définitivement le projet.
+
+10. Générateur de schéma visuel Créer les pages et blocs par
+    glisser-déposer, puis exporter vers le format source.
+
+11. Import de sites existants Importer progressivement un projet
+    existant avec rapport de compatibilité.
+
+12. Système de plugins Permettre d’ajouter des composants, blocs,
+    fournisseurs email et intégrations sans modifier le cœur.
+
+PRIORITÉ P1 — Fonctionnalités métier
+
+13. Gestion des utilisateurs et rôles Rôles propriétaire,
+    administrateur, éditeur, commercial et lecteur.
+
+14. Formulaires avancés Champs conditionnels, pièces jointes sécurisées,
+    validation, notifications et webhooks.
+
+15. CRM avancé Pipeline, assignation, rappels, notes et historique.
+
+16. Gestion de contenu Médiathèque, brouillons, publication programmée
+    et historique des versions.
+
+17. Analytics intégré Visiteurs, sources, conversions, clics et
+    événements, avec consentement adapté.
+
+PRIORITÉ P2 — IA et automatisation
+
+18. Assistant IA de création de site Générer une première structure à
+    partir d’une description métier, puis laisser l’utilisateur valider
+    chaque élément.
+
+19. Assistant de refactoring Analyser un projet existant et proposer des
+    améliorations sans écraser les personnalisations.
+
+20. Génération de contenu multilingue Traduction assistée avec
+    validation humaine, glossaire et mémoire terminologique.
+
+21. Assistant SEO/AEO Proposer titres, descriptions, données structurées
+    et améliorations éditoriales.
+
+22. Assistant CRM Résumer les prospects, classer les demandes et
+    proposer des réponses, avec validation humaine.
+
+23. Automatisations Déclencheurs : nouveau lead, formulaire reçu,
+    commande créée, demande non traitée ou sauvegarde échouée.
+
+PRIORITÉ P2 — Déploiement et exploitation
+
+24. Déploiement multi-fournisseurs Vercel, Render, Railway, VPS Docker
+    et environnements privés.
+
+25. Génération Docker Dockerfile, compose, healthchecks et configuration
+    de production.
+
+26. Monitoring Logs structurés, métriques, alertes et suivi de
+    disponibilité.
+
+27. Environnements staging/production Variables séparées,
+    prévisualisation par branche et promotion contrôlée.
+
+28. Sauvegardes planifiées Sauvegarde de base de données et médias,
+    chiffrement, rétention et tests de restauration.
+
+PRIORITÉ P3 — Écosystème
+
+29. Marketplace de thèmes et composants.
+30. Bibliothèque de blocs réutilisables.
+31. Système de licences et abonnements si le modèle commercial le
+    justifie.
+32. Gestion multi-clients et multi-sites.
+33. API publique documentée.
+34. SDK pour développeurs tiers.
+35. Documentation interactive et tutoriels intégrés.
+
+======================================================================
+15. FEUILLE DE ROUTE RECOMMANDÉE
+======================================================================
+
+PHASE 1 — Stabilisation (1 à 2 semaines) - Obtenir une copie complète du
+dépôt. - Installer et exécuter le projet. - Vérifier le build
+frontend. - Exécuter tous les tests Python. - Ajouter un lockfile si
+absent. - Ajouter lint et typecheck distincts. - Corriger les
+incohérences de commandes et de backend par défaut. - Vérifier les
+secrets et fichiers ignorés par Git. - Documenter les versions Python et
+Node supportées.
+
+Livrable : rapport de tests reproductible et liste de bugs confirmés.
+
+PHASE 2 — Sécurité (2 à 4 semaines) - Revue authentification et
+sessions. - Revue TOTP et récupération. - Revue CSRF/XSS/IDOR. - Revue
+upload. - Revue formules. - Revue accès SQL et chatbot. - Ajout de tests
+de sécurité automatisés.
+
+Livrable : matrice de sécurité, correctifs prioritaires et tests de
+non-régression.
+
+PHASE 3 — Fiabilité du générateur (2 à 4 semaines) - Modèle
+intermédiaire. - Validation de schéma. - Mode diff. - Génération
+atomique. - Manifeste de génération. - Tests Django/Flask identiques. -
+Projets de référence.
+
+Livrable : génération reproductible et prévisible.
+
+PHASE 4 — Expérience développeur (3 à 5 semaines) - Assistant init. -
+Documentation interactive. - Galerie de templates. - Prévisualisation. -
+Commandes doctor et validate améliorées. - Gestion des erreurs et logs.
+
+Livrable : expérience de création de site accessible à un développeur
+débutant.
+
+PHASE 5 — Fonctionnalités avancées (selon priorité produit) - CRM
+évolué. - Gestion des rôles. - IA sécurisée. - Analytics. - Plugins. -
+Déploiement multi-fournisseurs.
+
+Livrable : plateforme plus complète et différenciante.
+
+Les durées sont indicatives. Elles supposent une équipe disponible et
+doivent être recalibrées après examen complet du code.
+
+======================================================================
+16. MATRICE DE PRIORITÉ
+======================================================================
+
+Sujet Priorité Motif
+
+Tests reproductibles CRITIQUE Qualité non démontrée Sécurité des
+sessions et authentification CRITIQUE Accès administrateur Évaluation
+des formules CRITIQUE Risque d’exécution arbitraire Upload de fichiers
+CRITIQUE Risque serveur Isolation chatbot public/privé CRITIQUE Fuite de
+données Génération atomique et mode diff HAUTE Perte de personnalisation
+Validation de schéma HAUTE Robustesse du moteur Compatibilité
+Django/Flask HAUTE Promesse centrale Gestion des secrets HAUTE
+Protection des clés CI/CD HAUTE Reproductibilité Rôles et permissions
+HAUTE Gestion multi-utilisateur Accessibilité MOYENNE Qualité produit
+Analytics MOYENNE Valeur métier Marketplace BASSE À construire après
+stabilisation
+
+======================================================================
+17. INDICATEURS DE QUALITÉ À SUIVRE
+======================================================================
+
+Indicateurs techniques : - Pourcentage de tests réussis. - Couverture
+des modules critiques. - Temps moyen de génération. - Taux d’échec de
+génération. - Taux d’échec de déploiement. - Nombre de vulnérabilités
+ouvertes. - Temps moyen de correction. - Nombre de régressions par
+version.
+
+Indicateurs produit : - Temps nécessaire pour créer un premier site. -
+Taux de réussite du premier projet. - Nombre de templates utilisés. -
+Nombre de projets générés par version. - Taux d’utilisation des
+fonctionnalités. - Satisfaction des développeurs. - Coût IA moyen par
+site généré.
+
+Indicateurs d’exploitation : - Disponibilité. - Latence des endpoints. -
+Erreurs serveur. - Temps de restauration. - Fraîcheur des sauvegardes. -
+Consommation des fournisseurs IA.
+
+======================================================================
+18. RECOMMANDATIONS DE CONCEPTION À NE PAS NÉGLIGER
+======================================================================
+
+1.  Le générateur doit être déterministe : à entrée identique et version
+    identique, il doit produire un résultat identique autant que
+    possible.
+
+2.  Chaque projet généré doit contenir un manifeste : version du
+    générateur, version du schéma, backend, options et date de
+    génération.
+
+3.  Les personnalisations des développeurs doivent être protégées. Une
+    régénération ne doit pas effacer silencieusement leur travail.
+
+4.  Les composants générés doivent rester compréhensibles et
+    modifiables. Éviter de produire un code opaque ou trop dépendant du
+    générateur.
+
+5.  Les fonctionnalités de sécurité doivent être activées par défaut et
+    les exceptions doivent être explicites.
+
+6.  Les fonctionnalités annoncées dans la documentation doivent être
+    associées à des tests.
+
+7.  Les données personnelles doivent être minimisées, protégées et
+    supprimables.
+
+8.  Les outils IA doivent être considérés comme des fournisseurs
+    externes non fiables et soumis à des limites d’accès.
+
+9.  Le déploiement doit être réversible.
+
+10. Les mises à jour du moteur ne doivent pas casser les anciens projets
+    sans avertissement et procédure de migration.
+
+======================================================================
+19. CONCLUSION GÉNÉRALE
+======================================================================
+
+CLII / SiteGenAI possède une direction produit intéressante :
+transformer une description structurée en un site web complet, avec un
+backend Python, une administration, des outils métier et des fonctions
+IA.
+
+La force potentielle du projet est l’intégration de plusieurs étapes
+dans un même outil : définition du site, validation, génération,
+prévisualisation, administration et déploiement.
+
+Le risque principal est que l’étendue des fonctionnalités annoncées
+dépasse la capacité de validation et de maintenance du projet. Un
+générateur de sites doit être particulièrement fiable : une erreur de
+sécurité ou de génération peut être reproduite dans chaque site créé par
+l’outil.
+
+Les trois décisions les plus importantes sont donc :
+
+1.  Sécuriser et tester les projets générés, pas seulement le générateur
+    lui-même.
+2.  Rendre la génération déterministe, contrôlable et réversible.
+3.  Développer les fonctionnalités avancées après avoir mis en place une
+    base de tests et une architecture stable.
+
+Avis final : Projet prometteur, avec une proposition de valeur
+cohérente. Maturité de production non confirmée par cet audit statique.
+Il est recommandé de traiter d’abord les tests, la sécurité, la
+validation des entrées et la fiabilité de génération avant d’ajouter une
+grande quantité de nouvelles fonctionnalités.
+
+======================================================================
+20. SOURCES EXAMINÉES
+======================================================================
+
+Dépôt GitHub : https://github.com/nomenaihany0-droid/CLII
+
+Fichiers consultés :
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/src/App.tsx
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/src/main.tsx
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/src/index.css
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/index.html
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/package.json
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/tsconfig.json
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/vite.config.ts
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/.env.example
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/SiteGenAI/README.md
+https://raw.githubusercontent.com/nomenaihany0-droid/CLII/main/SiteGenAI/sitegenai/cli.py
+
+FIN DU RAPPORT

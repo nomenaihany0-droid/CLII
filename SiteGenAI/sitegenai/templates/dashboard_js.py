@@ -81,7 +81,9 @@ DASHBOARD_JS_TEMPLATE = r'''(function () {
         authNameWrap?.classList.add('hidden');
         authSetupWrap?.classList.add('hidden');
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn("Statut d'authentification indisponible :", err);
+    }
   };
 
   document.getElementById('sg-toggle-pw')?.addEventListener('click', (e) => {

@@ -1318,7 +1318,11 @@ V7_SCRIPT_JS = """(function () {
     if (!code) return;
     document.documentElement.lang = code;
     document.body.setAttribute("data-sg-lang", code);
-    try { localStorage.setItem(STORAGE_LANG, code); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_LANG, code);
+    } catch (err) {
+      console.warn("Préférence de langue non sauvegardée :", err);
+    }
     document.querySelectorAll("input[name='sg-lang-nav'], input[name='sg-lang-global']").forEach(function (r) {
       r.checked = r.value === code;
     });
@@ -1330,7 +1334,9 @@ V7_SCRIPT_JS = """(function () {
           console.info("Traduction " + code + " manquante pour " + (node.getAttribute("data-i18n-key") || "element") + ", fallback applique.");
         }
         if (txt) node.textContent = txt;
-      } catch (e) {}
+      } catch (err) {
+        console.warn("Carte i18n invalide :", err);
+      }
     });
   }
 
@@ -1378,7 +1384,11 @@ V7_SCRIPT_JS = """(function () {
     try { return JSON.parse(localStorage.getItem(STORAGE_CART) || "[]"); } catch (e) { return []; }
   }
   function saveCart(cart) {
-    try { localStorage.setItem(STORAGE_CART, JSON.stringify(cart)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_CART, JSON.stringify(cart));
+    } catch (err) {
+      console.warn("Panier local non sauvegardé :", err);
+    }
     renderCart(cart);
   }
   function renderCart(cart) {
@@ -1457,8 +1467,12 @@ V7_SCRIPT_JS = """(function () {
     }
     var copyBtn = ev.target.closest("[data-sg-copy]");
     if (copyBtn && navigator.clipboard) {
-      navigator.clipboard.writeText(copyBtn.getAttribute("data-sg-copy") || window.location.href).catch(function () {});
-      showToast("Lien copié !");
+      navigator.clipboard.writeText(copyBtn.getAttribute("data-sg-copy") || window.location.href).then(function () {
+        showToast("Lien copié !");
+      }).catch(function (err) {
+        console.warn("Copie presse-papiers impossible :", err);
+        showToast("Copiez le lien manuellement.");
+      });
     }
     var themeBtn = ev.target.closest("[data-sg-theme-toggle]");
     if (themeBtn) {
@@ -1662,24 +1676,26 @@ def generer_v7_statique(
     mode: str = "prod",
     source_dir: Path | None = None,
     force: bool = False,
+    dry_run: bool = False,
 ) -> dict[str, Any]:
     """Génère un site statique multi-langue complet (fr/, en/, ..., style.css, animations.css, script.js, images/)."""
+    from .generator import commit_generation_plan
+
     _check_statique_restrictions(bundle)
     _valider_photos_mode(bundle, mode, source_dir)
 
     out = Path(output_dir).resolve()
-    out.mkdir(parents=True, exist_ok=True)
     style_css, anim_css = compiler_css_v7(bundle)
     seed_rows = _seed_db_rows(bundle, source_dir)
     lang_choices = (bundle.get("langue_v7") or {}).get("choix") or [{"code": "fr", "label": "Français"}]
     default_lang = lang_choices[0]["code"]
 
-    (out / "style.css").write_text(style_css, encoding="utf-8")
-    (out / "animations.css").write_text(anim_css, encoding="utf-8")
-    (out / "script.js").write_text(V7_SCRIPT_JS, encoding="utf-8")
-    img_dir = out / "images"
-    img_dir.mkdir(exist_ok=True)
-    (img_dir / "demo-produit.svg").write_bytes(_create_placeholder_svg_bytes((bundle.get("site") or {}).get("nom", "Produit")))
+    planned: dict[str, bytes] = {
+        "style.css": style_css.encode("utf-8"),
+        "animations.css": anim_css.encode("utf-8"),
+        "script.js": V7_SCRIPT_JS.encode("utf-8"),
+        "images/demo-produit.svg": _create_placeholder_svg_bytes((bundle.get("site") or {}).get("nom", "Produit")),
+    }
 
     # Copier éventuelles images locales
     if source_dir:
@@ -1687,14 +1703,11 @@ def generer_v7_statique(
             if cand_dir.is_dir():
                 for f in cand_dir.iterdir():
                     if f.is_file():
-                        shutil.copy2(f, img_dir / f.name)
+                        planned[f"images/{f.name}"] = f.read_bytes()
 
-    files_written = 4
     # Générer pages à la racine (langue par défaut) ET dans chaque sous-dossier de langue (fr/, en/, ...)
     for lc in lang_choices:
         code = lc["code"]
-        lang_dir = out / code
-        lang_dir.mkdir(exist_ok=True)
         for p in bundle.get("pages", []):
             fname = "index.html" if p["slug"] == "accueil" else f"{p['slug']}.html"
             html_lang = _render_v7_page_document(
@@ -1708,8 +1721,7 @@ def generer_v7_statique(
                 page_url_fn=lambda sl: "index.html" if sl == "accueil" else f"{sl}.html",
                 rel_prefix="../",
             )
-            (lang_dir / fname).write_text(html_lang, encoding="utf-8")
-            files_written += 1
+            planned[f"{code}/{fname}"] = html_lang.encode("utf-8")
 
             if code == default_lang:
                 html_root = _render_v7_page_document(
@@ -1723,9 +1735,9 @@ def generer_v7_statique(
                     page_url_fn=lambda sl: "index.html" if sl == "accueil" else f"{sl}.html",
                     rel_prefix="",
                 )
-                (out / fname).write_text(html_root, encoding="utf-8")
-                files_written += 1
+                planned[fname] = html_root.encode("utf-8")
 
+    commit_res = commit_generation_plan(planned, out, force=force, dry_run=dry_run)
     return {
         "output_dir": str(out),
         "backend": "statique",
@@ -1734,8 +1746,7 @@ def generer_v7_statique(
         "pages": len(bundle.get("pages", [])),
         "score_seo": 92,
         "score_aeo": 88,
-        "files_written": files_written,
-        "dry_run": False,
+        **commit_res,
     }
 
 
@@ -1779,8 +1790,11 @@ def generer_v7_django(
     source_kivy: str = "",
     source_dir: Path | None = None,
     force: bool = False,
+    dry_run: bool = False,
 ) -> dict[str, Any]:
     """Génère un projet Django complet avec ORM BaseDeDonnees, Admin post_save chatbot, Historique & Brouillon/Publié."""
+    from .generator import commit_generation_plan
+
     _valider_photos_mode(bundle, mode, source_dir)
     out = Path(output_dir).resolve()
     env_file = out / ".env"
@@ -1800,25 +1814,21 @@ def generer_v7_django(
     )
     verifier_env_mode_prod(env_content, mode)
 
-    out.mkdir(parents=True, exist_ok=True)
-    for d in ("site_project", "core", "core/migrations", "templates", "static/images", "data"):
-        (out / d).mkdir(parents=True, exist_ok=True)
-
     style_css, anim_css = compiler_css_v7(bundle)
     seed_rows = _seed_db_rows(bundle, source_dir)
     lang_choices = (bundle.get("langue_v7") or {}).get("choix") or [{"code": "fr", "label": "Français"}]
     default_lang = lang_choices[0]["code"]
 
-    (out / "static" / "style.css").write_text(style_css, encoding="utf-8")
-    (out / "static" / "animations.css").write_text(anim_css, encoding="utf-8")
-    (out / "static" / "script.js").write_text(V7_SCRIPT_JS, encoding="utf-8")
-    (out / "static" / "images" / "demo-produit.svg").write_bytes(_create_placeholder_svg_bytes((bundle.get("site") or {}).get("nom", "Produit")))
+    planned: dict[str, bytes] = {
+        "static/style.css": style_css.encode("utf-8"),
+        "static/animations.css": anim_css.encode("utf-8"),
+        "static/script.js": V7_SCRIPT_JS.encode("utf-8"),
+        "static/images/demo-produit.svg": _create_placeholder_svg_bytes((bundle.get("site") or {}).get("nom", "Produit")),
+    }
 
     # Rendre les pages HTML pré-compilées dans templates/ pour preview Django & fallback sans Django
-    page_routes: dict[str, str] = {}
     for p in bundle.get("pages", []):
         slug = p["slug"]
-        page_routes[slug] = f"{slug}.html"
         html_doc = _render_v7_page_document(
             bundle,
             p,
@@ -1830,7 +1840,7 @@ def generer_v7_django(
             page_url_fn=lambda sl: "/" if sl == "accueil" else f"/{sl}/",
             rel_prefix="/static/",
         )
-        (out / "templates" / f"{slug}.html").write_text(html_doc, encoding="utf-8")
+        planned[f"templates/{slug}.html"] = html_doc.encode("utf-8")
 
     # texte.csv
     csv_buf = io.StringIO()
@@ -1843,7 +1853,7 @@ def generer_v7_django(
         for rkey, rvals in t_rows.items():
             writer.writerow([idx_row, f"{tbl_name}.{rkey}", rvals.get("francais", rkey), rvals.get("anglais", ""), rvals.get("malgache", ""), rvals.get("espagnol", "")])
             idx_row += 1
-    (out / "texte.csv").write_text(csv_buf.getvalue(), encoding="utf-8")
+    planned["texte.csv"] = csv_buf.getvalue().encode("utf-8")
 
     # Générer core/models.py dynamique depuis BaseDeDonnees
     db_def = bundle.get("base_de_donnees") or {}
@@ -2183,7 +2193,17 @@ application = get_wsgi_application()
         "core/migrations/__init__.py": "",
     }
     for rel, content in files_map.items():
-        (out / rel).write_text(content, encoding="utf-8")
+        planned[rel] = content.encode("utf-8")
+
+    commit_res = commit_generation_plan(
+        planned,
+        out,
+        force=force,
+        dry_run=dry_run,
+        preserve_if_exists=(".env",),
+    )
+    if not commit_res["dry_run"]:
+        (out / "data").mkdir(parents=True, exist_ok=True)
 
     return {
         "output_dir": str(out),
@@ -2194,6 +2214,5 @@ application = get_wsgi_application()
         "score_seo": 94,
         "score_aeo": 90,
         "admin_password_generated": admin_pwd if mode == "prod" else None,
-        "files_written": len(files_map) + len(page_routes) + 5,
-        "dry_run": False,
+        **commit_res,
     }

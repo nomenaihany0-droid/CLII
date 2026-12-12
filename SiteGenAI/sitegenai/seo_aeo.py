@@ -95,7 +95,7 @@ def indexer_contenu_site(bundle: dict[str, Any]) -> dict[str, Any]:
                         prix_val = evaluer_formule(str(formule), variables=variables)
                         prix_str = str(prix_val)
                     except Exception:
-                        pass
+                        prix_str = str(props.get("prix", ""))
                 prod_item = {
                     "page": page_slug,
                     "nom": nom,

@@ -413,6 +413,29 @@ html.sg-js-ready .sg-reveal.sg-revealed {
   cursor: pointer;
   background-color: var(--sg-surface);
 }
+.sg-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+.sg-auth-grid {
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.sg-nav-btn {
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.sg-tab {
+  animation: sgFadeIn 180ms ease both;
+}
+.sg-ai-chip {
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+html.dark, .dark {
+  color-scheme: dark;
+}
 """
 
 _CSS_COLORS: dict[str, str] = {
@@ -739,10 +762,12 @@ def compiler_css_statique(*sources: str) -> str:
     """Compile statiquement toutes les classes utilitaires Tailwind présentes dans les templates fournis."""
     raw_tokens: set[str] = set()
     joined = "\n".join(sources)
-    for m in re.finditer(r'class(?:Name)?\s*=\s*["\']([^"\'`]+)["\']', joined):
-        for tok in m.group(1).split():
-            if "{{" not in tok and "{%" not in tok and "}}" not in tok and not tok.startswith("{"):
-                raw_tokens.add(tok)
+    for pattern in (r'class(?:Name)?\s*=\s*"([^"]+)"', r"class(?:Name)?\s*=\s*'([^']+)'"):
+        for m in re.finditer(pattern, joined):
+            cleaned_attr = re.sub(r"\{\{.*?\}\}|\{%.*?%\}", " ", m.group(1))
+            for tok in cleaned_attr.split():
+                if "{" not in tok and "}" not in tok:
+                    raw_tokens.add(tok)
     for m in re.finditer(r'class(?:Name)?\s*=\s*`([^`]+)`', joined):
         cleaned = re.sub(r"\$\{[^}]+\}", " ", m.group(1))
         for tok in cleaned.split():

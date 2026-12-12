@@ -542,6 +542,7 @@ def _cmd_apercu(args: argparse.Namespace) -> int:
 
 
 def _cmd_generate(args: argparse.Namespace) -> int:
+    want_diff = bool(getattr(args, "diff", False))
     try:
         res = generer_depuis_fichier(
             args.fichier,
@@ -550,7 +551,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             backend=args.backend,
             csv_path=args.csv,
             force=args.force,
-            dry_run=args.dry_run,
+            dry_run=bool(args.dry_run or want_diff),
             mode=getattr(args, "mode", "dev"),
             smart_mobile=bool(getattr(args, "smart_mobile", False)),
         )
@@ -722,7 +723,14 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     proj = Path(args.dossier).resolve()
     has_django = importlib.util.find_spec("django") is not None
     has_flask = importlib.util.find_spec("flask") is not None
-    backend_detecte = "django" if (proj / "manage.py").exists() else ("flask" if (proj / "app.py").exists() else "aucun")
+    if (proj / "manage.py").exists():
+        backend_detecte = "django"
+    elif (proj / "app.py").exists():
+        backend_detecte = "flask"
+    elif (proj / "index.html").exists() and (proj / "style.css").exists():
+        backend_detecte = "statique"
+    else:
+        backend_detecte = "aucun"
 
     bundle_ok = False
     bundle_path = proj / "site_bundle.json"
@@ -733,7 +741,39 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         except Exception:
             bundle_ok = False
 
+    css_statique_ok = (
+        (proj / "static" / "css" / "sitegenai.css").exists()
+        or (proj / "static" / "style.css").exists()
+        or (proj / "style.css").exists()
+    )
+    manifest_ok = (proj / ".sitegenai-manifest.json").exists()
+    middleware_ok = (proj / "core" / "middleware.py").exists() or (
+        backend_detecte == "django" and (proj / "site_project" / "settings.py").exists()
+    )
+
+    warnings: list[str] = []
+    errors: list[str] = []
+    if backend_detecte == "aucun":
+        errors.append("Aucun projet SiteGenAI valide détecté (manage.py, app.py ou index.html + style.css).")
+    if not css_statique_ok:
+        errors.append("Feuille de styles statique introuvable.")
+    if not manifest_ok:
+        warnings.append("Manifeste .sitegenai-manifest.json absent.")
+    if backend_detecte in ("django", "flask") and not bundle_ok:
+        errors.append("site_bundle.json manquant ou invalide.")
+    if backend_detecte == "django" and not has_django:
+        warnings.append("Django n'est pas installé dans l'environnement Python actif.")
+    if backend_detecte in ("django", "flask"):
+        if not os.environ.get("DATABASE_URL", "").strip():
+            warnings.append("DATABASE_URL non configuré (SQLite local utilisé).")
+        if backend_detecte == "django" and not os.environ.get("DJANGO_SECRET_KEY", "").strip():
+            warnings.append("DJANGO_SECRET_KEY non configuré dans l'environnement.")
+
+    strict_mode = bool(getattr(args, "strict", False))
+    ok = len(errors) == 0 and (not strict_mode or len(warnings) == 0)
+
     report = {
+        "ok": ok,
         "python": sys.version.split()[0],
         "dossier": str(proj),
         "backend_detecte": backend_detecte,
@@ -745,9 +785,9 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         },
         "fichiers": {
             "site_bundle_valide": bundle_ok,
-            "css_statique": (proj / "static" / "css" / "sitegenai.css").exists(),
-            "manifest": (proj / ".sitegenai-manifest.json").exists(),
-            "middleware_django": (proj / "core" / "middleware.py").exists(),
+            "css_statique": css_statique_ok,
+            "manifest": manifest_ok,
+            "middleware_django": middleware_ok,
         },
         "environnement": {
             "database_url_configure": bool(os.environ.get("DATABASE_URL", "").strip()),
@@ -756,8 +796,12 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
             "setup_token_configure": bool(os.environ.get("SITEGENAI_SETUP_TOKEN", "").strip()),
             "gemini_api_key_configure": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
         },
+        "errors": errors,
+        "warnings": warnings,
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    if errors or (strict_mode and warnings):
+        return 1
     return 0
 
 
@@ -888,6 +932,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_gen.add_argument("--smart-mobile", action="store_true", help="Génère automatiquement la config mobile 3D si omise")
     p_gen.add_argument("--force", action="store_true", help="Écrase les fichiers modifiés manuellement")
     p_gen.add_argument("--dry-run", action="store_true", help="Prévisualise les fichiers planifiés et les conflits sans écrire")
+    p_gen.add_argument("--diff", action="store_true", help="Affiche le diff détaillé (ajoutés, modifiés, conflits) sans écrire")
     p_gen.add_argument("--zip", action="store_true", help="Génère aussi une archive .zip prête à partager")
     p_gen.add_argument("--deploy", action="store_true", help="Déploie automatiquement sur Vercel après génération")
     p_gen.add_argument("--preview", action="store_true", help="Déploie en preview Vercel (au lieu de production)")
@@ -905,6 +950,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_doc = sub.add_parser("doctor", help="Vérifie les dépendances Django/Python, la configuration et l'état du projet généré")
     p_doc.add_argument("dossier", nargs="?", default=".", help="Dossier du projet à diagnostiquer")
+    p_doc.add_argument("--strict", action="store_true", help="Retourne le code 1 si des avertissements de production sont présents")
     p_doc.set_defaults(func=_cmd_doctor)
 
     p_seo = sub.add_parser("seo-audit", help="Exécute l'audit complet SEO & AEO du site")

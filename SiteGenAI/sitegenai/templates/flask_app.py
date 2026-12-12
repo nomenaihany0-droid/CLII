@@ -1187,8 +1187,20 @@ def api_chat_visiteur():
         return jsonify({"ok": False, "erreur": "Question vide."}), 400
     bundle = _load_bundle()
     provider = (bundle.get("chatbot") or {}).get("fournisseur", "gemini")
-    res = repondre_visiteur(bundle, question=question, historique=historique, api_key=_resolve_llm_key(provider), lang=lang)
-    status = 200 if res.get("ok") else 503
+    res = repondre_visiteur(
+        bundle,
+        question=question,
+        historique=historique,
+        api_key=_resolve_llm_key(provider),
+        lang=lang,
+        visitor_id=_client_ip(),
+    )
+    if res.get("bloque_securite"):
+        status = 400
+    elif res.get("quota_depasse"):
+        status = 429
+    else:
+        status = 200 if res.get("ok") else 503
     return jsonify(res), status
 
 
@@ -1877,14 +1889,16 @@ def api_chat_dashboard():
         "gsc": recuperer_rapport_gsc(site_url=analytics_cfg.get("gsc_site_url")),
     }
     provider = (bundle.get("chatbot") or {}).get("fournisseur", "gemini")
+    role = str((getattr(g, "admin_user", None) or {}).get("role", "super_admin"))
     res = repondre_assistant_proprietaire(
         bundle,
         instruction=instruction,
         historique=historique,
         monitoring_data=monitoring_data,
         api_key=_resolve_llm_key(provider),
+        role=role,
     )
-    status = 200 if res.get("ok") else 503
+    status = 200 if res.get("ok") else (403 if "Accès refusé" in str(res.get("erreur", "")) else 503)
     return jsonify(res), status
 
 

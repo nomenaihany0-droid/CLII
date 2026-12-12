@@ -33,7 +33,9 @@ SITE_JS_TEMPLATE = r'''(function () {
         const refHost = new URL(document.referrer).hostname;
         if (refHost && refHost !== window.location.hostname) return refHost;
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn("Source de trafic non résolue :", err);
+    }
     return 'direct';
   };
 
@@ -72,9 +74,13 @@ SITE_JS_TEMPLATE = r'''(function () {
           headers: { 'Content-Type': 'application/json' },
           body: payload,
           keepalive: true,
-        }).catch(() => {});
+        }).catch((err) => {
+          console.warn("Télémétrie ignorée :", err);
+        });
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn("Suivi événement impossible :", err);
+    }
   };
 
   // Bandeau consentement RGPD avant tout suivi analytics
@@ -86,7 +92,11 @@ SITE_JS_TEMPLATE = r'''(function () {
   }
   if (rgpdAccept) {
     rgpdAccept.addEventListener('click', () => {
-      try { localStorage.setItem('sg_consent', 'accepted'); } catch (_) {}
+      try {
+        localStorage.setItem('sg_consent', 'accepted');
+      } catch (err) {
+        console.warn("Consentement RGPD non persisté :", err);
+      }
       rgpdBanner?.classList.add('hidden');
       loadGa4IfConsented();
       trackEvent('page_view');
@@ -94,7 +104,11 @@ SITE_JS_TEMPLATE = r'''(function () {
   }
   if (rgpdDecline) {
     rgpdDecline.addEventListener('click', () => {
-      try { localStorage.setItem('sg_consent', 'declined'); } catch (_) {}
+      try {
+        localStorage.setItem('sg_consent', 'declined');
+      } catch (err) {
+        console.warn("Refus RGPD non persisté :", err);
+      }
       rgpdBanner?.classList.add('hidden');
     });
   }
@@ -126,10 +140,16 @@ SITE_JS_TEMPLATE = r'''(function () {
       const savedTheme = localStorage.getItem('sg_theme');
       if (savedTheme === 'sombre') document.documentElement.classList.add('dark');
       else if (savedTheme === 'clair') document.documentElement.classList.remove('dark');
-    } catch (_) {}
+    } catch (err) {
+      console.warn("Lecture du thème local impossible :", err);
+    }
     themeBtn.addEventListener('click', () => {
       const isDark = document.documentElement.classList.toggle('dark');
-      try { localStorage.setItem('sg_theme', isDark ? 'sombre' : 'clair'); } catch (_) {}
+      try {
+        localStorage.setItem('sg_theme', isDark ? 'sombre' : 'clair');
+      } catch (err) {
+        console.warn("Sauvegarde du thème impossible :", err);
+      }
     });
   }
 
@@ -298,7 +318,10 @@ SITE_JS_TEMPLATE = r'''(function () {
         if (res.ok && data.resultat !== undefined && resultEl) {
           resultEl.textContent = `${data.resultat} ${data.symbole || '€'}`;
         }
-      } catch (_) {}
+      } catch (err) {
+        console.warn("Calcul aperçu devis indisponible :", err);
+        if (resultEl && !resultEl.textContent) resultEl.textContent = '—';
+      }
     };
 
     form.querySelectorAll('input, select').forEach((el) => {

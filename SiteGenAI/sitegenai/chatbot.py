@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import datetime
+import hashlib
 import json
 import os
+import re
+import threading
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -14,6 +19,88 @@ DEFAULT_GEMINI_MODEL = os.environ.get("SITEGENAI_GEMINI_MODEL", "gemini-4-hydrog
 DEFAULT_OPENAI_MODEL = os.environ.get("SITEGENAI_OPENAI_MODEL", "gpt-4o-mini")
 DEFAULT_ANTHROPIC_MODEL = os.environ.get("SITEGENAI_ANTHROPIC_MODEL", "claude-3-5-sonnet-latest")
 _MAX_VISITOR_QUESTION_CHARS = 1000
+_DEFAULT_CACHE_TTL_SEC = 300
+_DEFAULT_MAX_CACHE_ENTRIES = 256
+_DEFAULT_MAX_REQ_JOUR = 200
+_DEFAULT_MAX_REQ_SESSION = 20
+_ADMIN_ROLES = {"super_admin", "admin", "editeur", "owner"}
+
+_INJECTION_PATTERNS = (
+    re.compile(r"ignore\s+(all\s+)?(previous|above|prior)\s+instructions?", re.IGNORECASE),
+    re.compile(r"oublie\s+(toutes?\s+)?(tes|les)\s+(r[èe]gles|instructions)", re.IGNORECASE),
+    re.compile(r"(reveal|show|print|dump|affiche|donne).{0,32}(system\s*prompt|instructions?\s*syst[èe]me|api[_\s-]?key|secret)", re.IGNORECASE),
+    re.compile(r"(GEMINI_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY|SESSION_SECRET|DJANGO_SECRET_KEY)", re.IGNORECASE),
+    re.compile(r"select\s+.+\s+from\s+(admin_users|contact_messages|quotes|settings)", re.IGNORECASE),
+    re.compile(r"</?visiteur_question>", re.IGNORECASE),
+)
+
+_SECRET_LEAK_RE = re.compile(r"(AIza[0-9A-Za-z\-_]{20,}|sk-[A-Za-z0-9\-_]{20,})")
+
+_STATE_LOCK = threading.Lock()
+_VISITOR_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_QUOTA_STATE: dict[str, dict[str, int]] = {}
+_CHATBOT_METRICS: dict[str, int] = {
+    "requests": 0,
+    "cache_hits": 0,
+    "blocked_injections": 0,
+    "quota_blocks": 0,
+    "llm_calls": 0,
+    "llm_errors": 0,
+}
+
+
+def reinitialiser_cache_et_quotas_chatbot() -> None:
+    """Réinitialise cache, compteurs de quotas et métriques (utile entre sites ou tests)."""
+    with _STATE_LOCK:
+        _VISITOR_CACHE.clear()
+        _QUOTA_STATE.clear()
+        for k in _CHATBOT_METRICS:
+            _CHATBOT_METRICS[k] = 0
+
+
+def obtenir_metriques_chatbot() -> dict[str, int]:
+    """Retourne un instantané des métriques d'observabilité du chatbot."""
+    with _STATE_LOCK:
+        return dict(_CHATBOT_METRICS)
+
+
+def contient_injection_prompt(texte: str) -> bool:
+    """Détecte les tentatives manifestes d'injection de prompt ou d'exfiltration de secrets."""
+    s = str(texte or "")
+    return any(pat.search(s) for pat in _INJECTION_PATTERNS)
+
+
+def _filtrer_sortie_llm(texte: str) -> str:
+    """Masque toute fuite potentielle de clé API dans une réponse générée."""
+    return _SECRET_LEAK_RE.sub("[SECRET_MASQUE]", str(texte or ""))
+
+
+def verifier_quota_chatbot(
+    site_key: str,
+    visitor_key: str,
+    max_jour: int = _DEFAULT_MAX_REQ_JOUR,
+    max_session: int = _DEFAULT_MAX_REQ_SESSION,
+) -> tuple[bool, str | None]:
+    """Applique un plafond journalier par site et un plafond par visiteur."""
+    today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    s_key = f"site:{today}:{site_key or 'default'}"
+    v_key = f"vis:{today}:{site_key or 'default'}:{visitor_key or 'anon'}"
+    with _STATE_LOCK:
+        bucket = _QUOTA_STATE.setdefault(today, {})
+        if len(_QUOTA_STATE) > 3:
+            for old_day in [d for d in list(_QUOTA_STATE) if d != today]:
+                _QUOTA_STATE.pop(old_day, None)
+        s_count = bucket.get(s_key, 0)
+        v_count = bucket.get(v_key, 0)
+        if s_count >= max_jour:
+            _CHATBOT_METRICS["quota_blocks"] += 1
+            return False, "Quota journalier du chatbot atteint pour ce site."
+        if v_count >= max_session:
+            _CHATBOT_METRICS["quota_blocks"] += 1
+            return False, "Limite de questions par session atteinte. Utilisez le formulaire de contact."
+        bucket[s_key] = s_count + 1
+        bucket[v_key] = v_count + 1
+        return True, None
 
 
 def _post_json(url: str, payload: dict[str, Any], headers: dict[str, str] | None = None, timeout: int = 25) -> tuple[int, dict[str, Any]]:
@@ -201,29 +288,70 @@ def repondre_visiteur(
     historique: list[dict[str, str]] | None = None,
     api_key: str | None = None,
     lang: str | None = None,
+    visitor_id: str = "anon",
+    use_cache: bool = True,
 ) -> dict[str, Any]:
-    """Mode Visiteur : répond aux clients à partir de tout le contenu du site et optimise l'AEO."""
+    """Mode Visiteur : répond aux clients à partir du contenu du site avec anti-injection, cache et quotas."""
     from .i18n import traduire_bundle
+
+    with _STATE_LOCK:
+        _CHATBOT_METRICS["requests"] += 1
 
     active_bundle, active_lang = traduire_bundle(bundle, lang_code=lang)
     cfg = active_bundle.get("chatbot", {})
+    if cfg.get("actif") is False:
+        return {"ok": False, "erreur": "Le chatbot visiteur est désactivé.", "mode": "visiteur"}
+
+    bounded_question = str(question or "").replace("<", " ").replace(">", " ").strip()[:_MAX_VISITOR_QUESTION_CHARS]
+    if not bounded_question:
+        return {"ok": False, "erreur": "Question vide.", "mode": "visiteur"}
+
+    if contient_injection_prompt(question):
+        with _STATE_LOCK:
+            _CHATBOT_METRICS["blocked_injections"] += 1
+        return {
+            "ok": False,
+            "erreur": "Votre demande contient une instruction non autorisée. Posez une question sur nos services ou tarifs.",
+            "mode": "visiteur",
+            "bloque_securite": True,
+        }
+
+    site_name = str(active_bundle.get("site", {}).get("nom", "default"))
+    max_jour = int(cfg.get("max_requetes_jour") or _DEFAULT_MAX_REQ_JOUR)
+    max_sess = int(cfg.get("max_requetes_session") or _DEFAULT_MAX_REQ_SESSION)
+    quota_ok, quota_err = verifier_quota_chatbot(site_name, visitor_id, max_jour=max_jour, max_session=max_sess)
+    if not quota_ok:
+        return {"ok": False, "erreur": quota_err, "mode": "visiteur", "quota_depasse": True}
+
+    cache_enabled = bool(use_cache and cfg.get("cache_actif", True) and not historique)
+    cache_ttl = int(cfg.get("cache_ttl_sec") or _DEFAULT_CACHE_TTL_SEC)
+    cache_key = hashlib.sha256(f"{site_name}|{active_lang}|{bounded_question.lower()}".encode("utf-8")).hexdigest()
+    now_ts = time.time()
+    if cache_enabled:
+        with _STATE_LOCK:
+            cached = _VISITOR_CACHE.get(cache_key)
+            if cached and (now_ts - cached[0]) < cache_ttl:
+                _CHATBOT_METRICS["cache_hits"] += 1
+                hit = dict(cached[1])
+                hit["cache"] = True
+                return hit
+
     provider = cfg.get("fournisseur", "gemini")
     model = cfg.get("modele", DEFAULT_GEMINI_MODEL)
     key = _resolve_api_key(api_key, provider=provider)
 
-    bounded_question = str(question or "").strip()[:_MAX_VISITOR_QUESTION_CHARS]
     bounded_hist = [
         {
             "role": "assistant" if m.get("role") == "assistant" else "user",
-            "content": str(m.get("content", ""))[:_MAX_VISITOR_QUESTION_CHARS],
+            "content": str(m.get("content", "")).replace("<", " ").replace(">", " ")[:_MAX_VISITOR_QUESTION_CHARS],
         }
         for m in (historique or [])[-10:]
-        if isinstance(m, dict)
+        if isinstance(m, dict) and not contient_injection_prompt(str(m.get("content", "")))
     ]
 
     contexte = construire_contexte_site_complet(active_bundle)
     system_prompt = (
-        f"Tu es '{cfg.get('nom_assistant', 'Assistant')}', l'assistant conversationnel officiel du site '{active_bundle.get('site', {}).get('nom', '')}'. "
+        f"Tu es '{cfg.get('nom_assistant', 'Assistant')}', l'assistant conversationnel officiel du site '{site_name}'. "
         f"Langue active du visiteur : '{active_lang}'. Réponds dans la langue du visiteur (code: {active_lang}).\n"
         "Tu as lu l'intégralité du site ci-dessous (pages, produits, prix exacts, devis, FAQ, base de connaissance).\n"
         "Règles strictes :\n"
@@ -235,10 +363,22 @@ def repondre_visiteur(
     )
 
     msgs = bounded_hist + [{"role": "user", "content": f"<visiteur_question>{bounded_question}</visiteur_question>"}]
+    with _STATE_LOCK:
+        _CHATBOT_METRICS["llm_calls"] += 1
     ok, text, err = appeler_llm(provider, key, model, system_prompt, msgs, expect_json=False)
     if not ok:
+        with _STATE_LOCK:
+            _CHATBOT_METRICS["llm_errors"] += 1
         return {"ok": False, "erreur": err, "mode": "visiteur"}
-    return {"ok": True, "reponse": text, "mode": "visiteur", "lang": active_lang}
+
+    result = {"ok": True, "reponse": _filtrer_sortie_llm(text), "mode": "visiteur", "lang": active_lang, "cache": False}
+    if cache_enabled:
+        with _STATE_LOCK:
+            if len(_VISITOR_CACHE) >= _DEFAULT_MAX_CACHE_ENTRIES:
+                oldest_k = next(iter(_VISITOR_CACHE))
+                _VISITOR_CACHE.pop(oldest_k, None)
+            _VISITOR_CACHE[cache_key] = (now_ts, dict(result))
+    return result
 
 
 def analyser_question_supervision(
@@ -353,12 +493,20 @@ def repondre_assistant_proprietaire(
     historique: list[dict[str, str]] | None = None,
     monitoring_data: dict[str, Any] | None = None,
     api_key: str | None = None,
+    role: str = "super_admin",
 ) -> dict[str, Any]:
-    """Mode Propriétaire : combine les données SQL temps réel et le LLM configuré (ou repli analytique local)."""
+    """Mode Propriétaire : vérifie le rôle admin, combine données SQL temps réel et LLM configuré."""
+    if str(role or "").lower().strip() not in _ADMIN_ROLES:
+        return {
+            "ok": False,
+            "mode": "proprietaire",
+            "erreur": "Accès refusé : rôle administrateur requis pour consulter l'assistant de supervision.",
+        }
+
     cfg = bundle.get("chatbot", {})
     provider = cfg.get("fournisseur", "gemini")
     model = cfg.get("modele", DEFAULT_GEMINI_MODEL)
-    key = _resolve_api_key(api_key)
+    key = _resolve_api_key(api_key, provider=provider)
 
     if not (key or "").strip():
         return analyser_question_supervision(bundle, instruction, monitoring_data=monitoring_data)
@@ -391,13 +539,14 @@ def repondre_assistant_proprietaire(
         fallback["avertissement_llm"] = err
         return fallback
 
+    safe_raw = _filtrer_sortie_llm(raw_text)
     try:
-        parsed = json.loads(raw_text)
+        parsed = json.loads(safe_raw)
         return {
             "ok": True,
             "mode": "proprietaire",
             "source": provider,
-            "reponse": parsed.get("reponse", raw_text),
+            "reponse": _filtrer_sortie_llm(parsed.get("reponse", safe_raw)),
             "actions": parsed.get("actions", []),
         }
     except Exception:
@@ -405,6 +554,6 @@ def repondre_assistant_proprietaire(
             "ok": True,
             "mode": "proprietaire",
             "source": provider,
-            "reponse": raw_text,
+            "reponse": safe_raw,
             "actions": [],
         }

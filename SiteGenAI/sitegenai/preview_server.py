@@ -300,7 +300,7 @@ def _eval_jinja_expr(raw_expr: str, ctx: dict[str, Any]) -> tuple[Any, bool]:
                 args = _safe_eval_expr(f"({args_str})", ctx)
                 val = _filter_replace(val, args[0], args[1])
             except Exception:
-                pass
+                val = str(val) if val is not None else ""
     return val, is_safe
 
 
@@ -718,7 +718,7 @@ def _serve_static_directory(proj: Path, host: str, port: int) -> int:
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        pass
+        print("\nServeur aperçu statique arrêté.", flush=True)
     finally:
         httpd.server_close()
     return 0
@@ -744,7 +744,7 @@ def serve_html_preview(html_doc: str, host: str = "127.0.0.1", port: int = 5000)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        pass
+        print("\nServeur aperçu élément arrêté.", flush=True)
     finally:
         httpd.server_close()
     return 0
@@ -851,7 +851,7 @@ def serve_preview(project_dir: str | Path, host: str = "127.0.0.1", port: int = 
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        pass
+        print("\nServeur aperçu arrêté.", flush=True)
     finally:
         httpd.server_close()
     return 0

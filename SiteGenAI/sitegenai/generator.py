@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
+import os
+import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -41,6 +45,7 @@ from .templates import (
 )
 
 MANIFEST_FILENAME = ".sitegenai-manifest.json"
+BACKUP_DIRNAME = ".sitegenai-backups"
 
 RUNTIME_MODULES = (
     "errors.py",
@@ -129,6 +134,138 @@ def _build_static_css() -> str:
     )
 
 
+def commit_generation_plan(
+    planned: dict[str, bytes],
+    output_dir: Path,
+    *,
+    force: bool = False,
+    dry_run: bool = False,
+    preserve_if_exists: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Valide les chemins, calcule le diff/conflits, sauvegarde les écrasements et écrit atomiquement."""
+    out = output_dir.resolve()
+    safe_planned: dict[str, bytes] = {}
+    for rel, content_bytes in planned.items():
+        rel_path = Path(rel)
+        if rel_path.is_absolute():
+            raise SiteGenError("CHEMIN_INVALIDE", f"Chemin absolu interdit dans le plan de génération : '{rel}'.")
+        resolved_dest = (out / rel_path).resolve()
+        try:
+            resolved_dest.relative_to(out)
+        except ValueError as exc:
+            raise SiteGenError("CHEMIN_INVALIDE", f"Traversée de répertoire détectée : '{rel}'.") from exc
+        safe_planned[rel_path.as_posix()] = content_bytes
+
+    manifest_path = out / MANIFEST_FILENAME
+    existing_manifest: dict[str, str] | None = None
+    if manifest_path.exists():
+        try:
+            loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                existing_manifest = {str(k): str(v) for k, v in loaded.items()}
+        except Exception:
+            existing_manifest = None
+
+    added: list[str] = []
+    updated: list[str] = []
+    unchanged: list[str] = []
+    conflicts: list[str] = []
+    preserved: list[str] = []
+
+    effective_planned: dict[str, bytes] = {}
+    for rel, content_bytes in sorted(safe_planned.items()):
+        target = out / rel
+        if not target.exists():
+            added.append(rel)
+            effective_planned[rel] = content_bytes
+            continue
+        if rel in preserve_if_exists:
+            preserved.append(rel)
+            continue
+        current_sha = hashlib.sha256(target.read_bytes()).hexdigest()
+        new_sha = hashlib.sha256(content_bytes).hexdigest()
+        if current_sha == new_sha:
+            unchanged.append(rel)
+            continue
+        effective_planned[rel] = content_bytes
+        if existing_manifest is not None and existing_manifest.get(rel) == current_sha:
+            updated.append(rel)
+        else:
+            conflicts.append(rel)
+
+    diff_summary = {
+        "added": added,
+        "updated": updated,
+        "unchanged": unchanged,
+        "conflicts": conflicts,
+        "preserved": preserved,
+    }
+
+    if dry_run:
+        return {
+            "dry_run": True,
+            "planned_files": sorted(safe_planned.keys()),
+            "conflicts": sorted(conflicts),
+            "diff": diff_summary,
+            "files_written": 0,
+            "backup_dir": None,
+        }
+
+    if conflicts and not force:
+        sample = ", ".join(conflicts[:5])
+        raise SiteGenError(
+            "FICHIERS_MODIFIES",
+            f"Des fichiers ont été modifiés localement ({sample}). Utilisez --force pour écraser, --diff pour comparer ou --dry-run pour inspecter.",
+        )
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    backup_dir: Path | None = None
+    overwritten = [rel for rel in effective_planned if (out / rel).exists()]
+    if overwritten:
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        backup_dir = out / BACKUP_DIRNAME / stamp
+        for rel in overwritten:
+            src_file = out / rel
+            bkp_file = backup_dir / rel
+            bkp_file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_file, bkp_file)
+
+    new_manifest: dict[str, str] = {}
+    if existing_manifest:
+        new_manifest.update(existing_manifest)
+    for rel, content_bytes in safe_planned.items():
+        if rel in preserved and (out / rel).exists():
+            new_manifest[rel] = hashlib.sha256((out / rel).read_bytes()).hexdigest()
+        else:
+            new_manifest[rel] = hashlib.sha256(content_bytes).hexdigest()
+    manifest_bytes = (json.dumps(new_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+    with tempfile.TemporaryDirectory(prefix=".sitegenai_stage_", dir=str(out.parent)) as stage_raw:
+        stage = Path(stage_raw)
+        for rel, content_bytes in effective_planned.items():
+            staged_file = stage / rel
+            staged_file.parent.mkdir(parents=True, exist_ok=True)
+            staged_file.write_bytes(content_bytes)
+        staged_manifest = stage / MANIFEST_FILENAME
+        staged_manifest.write_bytes(manifest_bytes)
+
+        out.mkdir(parents=True, exist_ok=True)
+        for rel in effective_planned:
+            dest = out / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(stage / rel, dest)
+        os.replace(staged_manifest, manifest_path)
+
+    return {
+        "dry_run": False,
+        "planned_files": sorted(safe_planned.keys()),
+        "conflicts": sorted(conflicts),
+        "diff": diff_summary,
+        "files_written": len(safe_planned),
+        "backup_dir": str(backup_dir) if backup_dir else None,
+    }
+
+
 def generer_projet_site(
     bundle: dict[str, Any],
     output_dir: str | Path,
@@ -154,40 +291,15 @@ def generer_projet_site(
         from .v7_compiler import generer_v7_django, generer_v7_statique
 
         if chosen_backend == "statique":
-            if dry_run:
-                return {
-                    "output_dir": str(Path(output_dir).resolve()),
-                    "backend": "statique",
-                    "mode": chosen_mode,
-                    "site": bundle.get("site", {}).get("nom", "Site Client"),
-                    "pages": len(bundle.get("pages", [])),
-                    "score_seo": 92,
-                    "score_aeo": 88,
-                    "dry_run": True,
-                    "planned_files": ["index.html", "style.css", "animations.css", "script.js"],
-                    "conflicts": [],
-                }
             return generer_v7_statique(
                 bundle,
                 output_dir=output_dir,
                 mode=chosen_mode,
                 source_dir=src_dir_path,
                 force=force,
+                dry_run=dry_run,
             )
         if bundle.get("format_kivy") == "v7" and chosen_backend == "django":
-            if dry_run:
-                return {
-                    "output_dir": str(Path(output_dir).resolve()),
-                    "backend": "django",
-                    "mode": chosen_mode,
-                    "site": bundle.get("site", {}).get("nom", "Site Client"),
-                    "pages": len(bundle.get("pages", [])),
-                    "score_seo": 94,
-                    "score_aeo": 90,
-                    "dry_run": True,
-                    "planned_files": ["manage.py", "core/models.py", "core/admin.py", "core/forms.py", "core/views.py", "core/urls.py"],
-                    "conflicts": [],
-                }
             return generer_v7_django(
                 bundle,
                 output_dir=output_dir,
@@ -195,6 +307,7 @@ def generer_projet_site(
                 source_kivy=source_kivy or "",
                 source_dir=src_dir_path,
                 force=force,
+                dry_run=dry_run,
             )
 
     out = Path(output_dir).resolve()
@@ -297,65 +410,8 @@ sitegenai dev .
 
     planned["README.md"] = readme.encode("utf-8")
 
-    # Vérification non-destructive via .sitegenai-manifest.json
-    manifest_path = out / MANIFEST_FILENAME
-    existing_manifest: dict[str, str] | None = None
-    if manifest_path.exists():
-        try:
-            loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                existing_manifest = {str(k): str(v) for k, v in loaded.items()}
-        except Exception:
-            existing_manifest = None
-
-    conflicts: list[str] = []
-    if out.exists():
-        for rel, content_bytes in planned.items():
-            target = out / rel
-            if not target.exists():
-                continue
-            current_sha = hashlib.sha256(target.read_bytes()).hexdigest()
-            new_sha = hashlib.sha256(content_bytes).hexdigest()
-            if current_sha == new_sha:
-                continue
-            if existing_manifest is not None and existing_manifest.get(rel) == current_sha:
-                continue
-            conflicts.append(rel)
-
     audit = analyser_seo_aeo(bundle)
-
-    if dry_run:
-        return {
-            "output_dir": str(out),
-            "backend": chosen_backend,
-            "site": site_name,
-            "pages": len(bundle.get("pages", [])),
-            "score_seo": audit["score_seo"],
-            "score_aeo": audit["score_aeo"],
-            "dry_run": True,
-            "planned_files": sorted(planned.keys()),
-            "conflicts": sorted(conflicts),
-        }
-
-    if conflicts and not force:
-        sample = ", ".join(conflicts[:5])
-        raise SiteGenError(
-            "FICHIERS_MODIFIES",
-            f"Des fichiers ont été modifiés localement ({sample}). Utilisez --force pour écraser ou --dry-run pour inspecter.",
-        )
-
-    out.mkdir(parents=True, exist_ok=True)
-    new_manifest: dict[str, str] = {}
-    for rel, content_bytes in sorted(planned.items()):
-        dest = out / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(content_bytes)
-        new_manifest[rel] = hashlib.sha256(content_bytes).hexdigest()
-
-    manifest_path.write_text(
-        json.dumps(new_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    commit_res = commit_generation_plan(planned, out, force=force, dry_run=dry_run)
 
     return {
         "output_dir": str(out),
@@ -364,9 +420,7 @@ sitegenai dev .
         "pages": len(bundle.get("pages", [])),
         "score_seo": audit["score_seo"],
         "score_aeo": audit["score_aeo"],
-        "dry_run": False,
-        "files_written": len(planned),
-        "conflicts": sorted(conflicts),
+        **commit_res,
     }
 
 
@@ -419,7 +473,7 @@ def exporter_zip_projet(project_dir: str | Path, zip_path: str | Path | None = N
             if file_path.is_dir():
                 continue
             rel = file_path.relative_to(proj)
-            if any(part in ("__pycache__", "data", ".venv", "venv", "staticfiles") for part in rel.parts) or file_path.name == ".env":
+            if any(part in ("__pycache__", "data", ".venv", "venv", "staticfiles", BACKUP_DIRNAME) for part in rel.parts) or file_path.name == ".env":
                 continue
             zf.write(file_path, arcname=str(rel))
     return dest

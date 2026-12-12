@@ -1995,8 +1995,21 @@ def api_chat_visiteur(request: HttpRequest) -> JsonResponse:
         return JsonResponse({"ok": False, "erreur": "Question vide."}, status=400)
     bundle = _load_bundle()
     provider = (bundle.get("chatbot") or {}).get("fournisseur", "gemini")
-    res = repondre_visiteur(bundle, question=question, historique=historique, api_key=_resolve_llm_key(provider), lang=lang)
-    return JsonResponse(res, status=200 if res.get("ok") else 503)
+    res = repondre_visiteur(
+        bundle,
+        question=question,
+        historique=historique,
+        api_key=_resolve_llm_key(provider),
+        lang=lang,
+        visitor_id=_client_ip(request),
+    )
+    if res.get("bloque_securite"):
+        status_code = 400
+    elif res.get("quota_depasse"):
+        status_code = 429
+    else:
+        status_code = 200 if res.get("ok") else 503
+    return JsonResponse(res, status=status_code)
 
 
 def api_auth_status(request: HttpRequest) -> JsonResponse:
@@ -2599,8 +2612,17 @@ def api_chat_dashboard(request: HttpRequest) -> JsonResponse:
         "gsc": recuperer_rapport_gsc(site_url=analytics_cfg.get("gsc_site_url")),
     }
     provider = (bundle.get("chatbot") or {}).get("fournisseur", "gemini")
-    res = repondre_assistant_proprietaire(bundle, instruction=instruction, historique=historique, monitoring_data=monitoring_data, api_key=_resolve_llm_key(provider))
-    return JsonResponse(res, status=200 if res.get("ok") else 503)
+    role = str((getattr(request, "admin_user", None) or {}).get("role", "super_admin"))
+    res = repondre_assistant_proprietaire(
+        bundle,
+        instruction=instruction,
+        historique=historique,
+        monitoring_data=monitoring_data,
+        api_key=_resolve_llm_key(provider),
+        role=role,
+    )
+    status_code = 200 if res.get("ok") else (403 if "Accès refusé" in str(res.get("erreur", "")) else 503)
+    return JsonResponse(res, status=status_code)
 
 
 @csrf_exempt
