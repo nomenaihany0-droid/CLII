@@ -44,6 +44,9 @@ export function Hero({ backend }: HeroProps) {
           <span>SiteGenAI</span>
         </div>
         <div className="space-y-2.5 font-mono text-xs">
+          <div className="rounded-lg bg-slate-800/90 px-3.5 py-2.5 text-amber-300">
+            sitegenai docs kivy
+          </div>
           <div className="rounded-lg bg-slate-800/90 px-3.5 py-2.5 text-blue-300">
             sitegenai init mon_site.kivy --kit v7
           </div>

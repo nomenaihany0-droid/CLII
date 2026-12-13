@@ -3,6 +3,7 @@ import { BACKEND_DESCRIPTIONS, PRESETS } from '../data/presets';
 import type { ClipboardStatus } from '../hooks/useClipboardCopy';
 import {
   buildDevCommand,
+  buildDocsCommand,
   buildDoctorCommand,
   buildGenerateCommand,
   buildPreviewCommand,
@@ -29,6 +30,7 @@ export function CommandBuilder({
   const devCmd = buildDevCommand(config);
   const doctorCmd = buildDoctorCommand(config);
   const previewCmd = buildPreviewCommand(preset);
+  const docsCmd = buildDocsCommand();
   const issues = validateCliConfig(preset, config);
 
   const renderCopyButton = (key: string, value: string, label: string) => {
@@ -249,6 +251,18 @@ export function CommandBuilder({
                 </pre>
               </div>
             )}
+
+            <div className="pt-3 border-t border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs text-slate-400">
+                  {previewCmd ? '5.' : '4.'} Tutoriel Web interactif Kivy v7 (sitegenai docs kivy)
+                </span>
+                {renderCopyButton('docs', docsCmd, 'Copier la commande docs kivy')}
+              </div>
+              <pre className="font-mono text-xs text-amber-300 whitespace-pre-wrap break-all select-all">
+                {docsCmd}
+              </pre>
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-2">

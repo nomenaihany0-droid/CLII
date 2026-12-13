@@ -40,6 +40,10 @@ export function buildPreviewCommand(preset: PresetInfo): string | null {
   return `PYTHONPATH=SiteGenAI python3 -m sitegenai.cli apercu ${preset.sourceFile} --element ${preset.previewElement} --serve`;
 }
 
+export function buildDocsCommand(): string {
+  return 'PYTHONPATH=SiteGenAI python3 -m sitegenai.cli docs kivy';
+}
+
 export function validateCliConfig(preset: PresetInfo, config: CliConfig): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 

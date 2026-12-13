@@ -14,6 +14,7 @@ from pathlib import Path
 
 from . import __version__
 from .deployer import deployer_vercel
+from .docs_kivy import generer_docs_kivy_html, serve_docs_kivy
 from .errors import SiteGenError
 from .generator import exporter_zip_projet, generer_depuis_fichier
 from .i18n import extraire_csv_depuis_bundle, parser_csv_traductions
@@ -891,6 +892,27 @@ def _cmd_dev(args: argparse.Namespace) -> int:
     return 1
 
 
+def _cmd_docs(args: argparse.Namespace) -> int:
+    sujet = getattr(args, "sujet", "kivy") or "kivy"
+    if sujet != "kivy":
+        print(f"Erreur: sujet de documentation inconnu '{sujet}'. Utilisez 'sitegenai docs kivy'.", file=sys.stderr)
+        return 1
+
+    if getattr(args, "out", None):
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(generer_docs_kivy_html(api_enabled=False), encoding="utf-8")
+        print(f"Tutoriel interactif Kivy v7 généré : {out_path}")
+
+    if not getattr(args, "no_serve", False):
+        return serve_docs_kivy(
+            host=str(getattr(args, "host", "127.0.0.1") or "127.0.0.1"),
+            port=int(getattr(args, "port", 8090)),
+            open_browser=not bool(getattr(args, "no_open", False)),
+        )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sitegenai",
@@ -983,6 +1005,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_dev.add_argument("--host", default="127.0.0.1", help="Adresse d'écoute locale (défaut: 127.0.0.1)")
     p_dev.add_argument("--port", type=int, default=8000, help="Port local (défaut: 8000)")
     p_dev.set_defaults(func=_cmd_dev)
+
+    p_docs = sub.add_parser("docs", help="Affiche la page Web interactive complète du langage Kivy v7")
+    p_docs.add_argument("sujet", nargs="?", default="kivy", choices=["kivy"], help="Sujet de documentation (défaut: kivy)")
+    p_docs.add_argument("-o", "--out", default=None, help="Exporte la page HTML autonome vers un fichier")
+    p_docs.add_argument("--host", default="127.0.0.1", help="Adresse d'écoute locale (défaut: 127.0.0.1)")
+    p_docs.add_argument("--port", type=int, default=8090, help="Port HTTP local (défaut: 8090)")
+    p_docs.add_argument("--no-open", action="store_true", help="N'ouvre pas automatiquement le navigateur Web")
+    p_docs.add_argument("--no-serve", action="store_true", help="Génère uniquement le fichier HTML sans lancer le serveur")
+    p_docs.set_defaults(func=_cmd_docs)
 
     return parser
 
